@@ -1,0 +1,436 @@
+/*
+ * Motion. Every animation and transition lives inside
+ * @media (prefers-reduced-motion: no-preference). The only reduced-motion
+ * transition is the Badge opacity fade (allowlisted in §10.4); reduced motion
+ * otherwise gets static frames, never motion.
+ */
+
+@keyframes v2-pixel-on {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+
+  18%,
+  42% {
+    opacity: 1;
+  }
+
+  62% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes v2-shimmer-text {
+  0% {
+    background-position: 150% center;
+  }
+
+  100% {
+    background-position: -50% center;
+  }
+}
+
+@keyframes v2-badge-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.88);
+    filter: blur(2px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes v2-toolbar-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--v2-toolbar-shift, 6px)) scale(0.95);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes v2-hud-exit {
+  0% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translate(-50%, 4px) scale(0.97);
+  }
+}
+
+@keyframes v2-popup-exit {
+  0% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(4px) scale(0.97);
+  }
+}
+
+@keyframes v2-capsule-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes v2-capsule-leave {
+  0% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(4px) scale(0.97);
+  }
+}
+
+/* Uses individual translate/scale so docked elements keep their centering transform. */
+@keyframes v2-dock-enter {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.96;
+  }
+
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+/*
+ * Reduced motion: the loader shows one still chevron frame (the 4th cell lit,
+ * cells 1, 5, and 7 half-lit), matching the static spec frame. Nothing
+ * animates.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .v2-pixel-loader > * {
+    opacity: 0.15;
+    transform: none;
+  }
+
+  .v2-pixel-loader > :nth-child(4) {
+    opacity: 1;
+  }
+
+  .v2-pixel-loader > :nth-child(1),
+  .v2-pixel-loader > :nth-child(5),
+  .v2-pixel-loader > :nth-child(7) {
+    opacity: 0.55;
+  }
+
+  .v2-pixel-loader--orbit > :nth-child(5) {
+    opacity: 0.07;
+  }
+
+  .v2-badge {
+    transition: opacity 200ms ease-out;
+  }
+
+  /*
+   * Badge enter still gets a fade; only opacity moves, so check-bundle accepts
+   * it as an opacity-only reduced-motion animation.
+   */
+  @keyframes v2-badge-fade {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  .v2-badge--enter,
+  .v2-badge--pop {
+    animation: v2-badge-fade 200ms ease-out;
+  }
+}
+
+/* Full motion */
+@media (prefers-reduced-motion: no-preference) {
+  /* Button press and hover tint: named properties only, strong ease-out. */
+  .v2-btn {
+    transition:
+      scale 160ms var(--v2-ease-out-strong),
+      background-color 140ms ease-out,
+      color 140ms ease-out;
+  }
+
+  .v2-btn:active {
+    scale: 0.96;
+  }
+
+  /* Popup row press and hover tint: named properties only. */
+  .v2-pop-row {
+    transition:
+      scale 160ms var(--v2-ease-out-strong),
+      background-color 140ms ease-out,
+      color 140ms ease-out;
+  }
+
+  .v2-pop-row:active {
+    scale: 0.98;
+  }
+
+  /* Segment option press and tint: named properties only. */
+  .v2-segmented__label {
+    transition:
+      color 140ms ease-out,
+      background-color 140ms ease-out,
+      scale 150ms var(--v2-ease-out-strong);
+  }
+
+  .v2-segmented__label:active {
+    scale: 0.96;
+  }
+
+  /* Segmented thumb slides between options. */
+  .v2-segmented__thumb {
+    transition: transform 160ms var(--v2-ease-out-strong);
+  }
+
+  /* Hover highlight glides between elements without lagging the pointer. */
+  .v2-selection[data-tone="hover"] {
+    transition:
+      top 120ms var(--v2-ease-out-strong),
+      left 120ms var(--v2-ease-out-strong),
+      width 120ms var(--v2-ease-out-strong),
+      height 120ms var(--v2-ease-out-strong),
+      opacity 140ms var(--v2-ease-out-strong);
+  }
+
+  /* Locked outset resizes ease; live drawing and resizing track 1:1. */
+  .v2-selection[data-tone="locked"] {
+    transition:
+      top 160ms var(--v2-ease-out-strong),
+      left 160ms var(--v2-ease-out-strong),
+      width 160ms var(--v2-ease-out-strong),
+      height 160ms var(--v2-ease-out-strong);
+  }
+
+  .v2-selection[data-live="true"] {
+    transition: none;
+  }
+
+  /* Toolbar follows outset changes; live resizing tracks 1:1. */
+  .v2-toolbar {
+    transition:
+      top 160ms var(--v2-ease-out-strong),
+      left 160ms var(--v2-ease-out-strong);
+  }
+
+  .v2-toolbar[data-live="true"] {
+    transition: none;
+  }
+
+  /* Size chip and hint bar entrances (compose with positioning transforms). */
+  .v2-size-chip {
+    animation: v2-dock-enter 180ms var(--v2-ease-out-strong) both;
+  }
+
+  .v2-hint-bar--dock {
+    animation: v2-dock-enter 180ms var(--v2-ease-out-strong) both;
+  }
+
+  /* Resize handle feedback: named scale property only. */
+  .v2-handle::after {
+    transition: scale 150ms var(--v2-ease-out-strong);
+  }
+
+  /* Pixel loader, drive: 650ms, delays 90/180/270 · 0/90/180 · 90/180/270. */
+  .v2-pixel-loader--drive > * {
+    animation: v2-pixel-on 650ms ease-in-out infinite;
+  }
+
+  .v2-pixel-loader--drive > :nth-child(1) {
+    animation-delay: 90ms;
+  }
+
+  .v2-pixel-loader--drive > :nth-child(2) {
+    animation-delay: 180ms;
+  }
+
+  .v2-pixel-loader--drive > :nth-child(3) {
+    animation-delay: 270ms;
+  }
+
+  .v2-pixel-loader--drive > :nth-child(4) {
+    animation-delay: 0ms;
+  }
+
+  .v2-pixel-loader--drive > :nth-child(5) {
+    animation-delay: 90ms;
+  }
+
+  .v2-pixel-loader--drive > :nth-child(6) {
+    animation-delay: 180ms;
+  }
+
+  .v2-pixel-loader--drive > :nth-child(7) {
+    animation-delay: 90ms;
+  }
+
+  .v2-pixel-loader--drive > :nth-child(8) {
+    animation-delay: 180ms;
+  }
+
+  .v2-pixel-loader--drive > :nth-child(9) {
+    animation-delay: 270ms;
+  }
+
+  /* Dots: all cells breathe together. */
+  .v2-pixel-loader--dots > * {
+    animation: v2-pixel-on 650ms ease-in-out infinite;
+  }
+
+  /* Orbit: 950ms wave that walks the perimeter, centre last. */
+  .v2-pixel-loader--orbit > * {
+    animation: v2-pixel-on 950ms ease-in-out infinite;
+  }
+
+  .v2-pixel-loader--orbit > :nth-child(1) {
+    animation-delay: 0ms;
+  }
+
+  .v2-pixel-loader--orbit > :nth-child(2) {
+    animation-delay: 110ms;
+  }
+
+  .v2-pixel-loader--orbit > :nth-child(3) {
+    animation-delay: 220ms;
+  }
+
+  .v2-pixel-loader--orbit > :nth-child(6) {
+    animation-delay: 330ms;
+  }
+
+  .v2-pixel-loader--orbit > :nth-child(9) {
+    animation-delay: 440ms;
+  }
+
+  .v2-pixel-loader--orbit > :nth-child(8) {
+    animation-delay: 550ms;
+  }
+
+  .v2-pixel-loader--orbit > :nth-child(7) {
+    animation-delay: 660ms;
+  }
+
+  .v2-pixel-loader--orbit > :nth-child(4) {
+    animation-delay: 770ms;
+  }
+
+  /* Orbit's centre stays at 0.07; only the perimeter carries the comet. */
+  .v2-pixel-loader--orbit > :nth-child(5) {
+    animation: none;
+  }
+
+  /* Shimmering verb; reduced motion keeps plain text. */
+  .v2-loading-state__verb--shimmer {
+    background-image: linear-gradient(
+      90deg,
+      var(--v2-ink-3) 35%,
+      var(--v2-ink) 50%,
+      var(--v2-ink-3) 65%
+    );
+    background-size: 200% 100%;
+    background-position: 50% center;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: v2-shimmer-text 1400ms linear infinite;
+  }
+
+  .v2-capture-hud__verb--shimmer {
+    background-image: linear-gradient(
+      90deg,
+      var(--v2-ink-3) 35%,
+      var(--v2-ink) 50%,
+      var(--v2-ink-3) 65%
+    );
+    background-size: 200% 100%;
+    background-position: 50% center;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: v2-shimmer-text 1400ms linear infinite;
+  }
+
+  /* Badge pop-in: 200ms, scale 0.88 to 1, blur 2px to 0. */
+  .v2-badge--pop {
+    animation: v2-badge-pop 200ms var(--v2-ease-out-strong) both;
+  }
+
+  /* Capsules enter and leave; the toolbar below wins when both hooks apply. */
+  .v2-capsule--enter {
+    animation: v2-capsule-enter 220ms var(--v2-ease-out-strong) both;
+  }
+
+  .v2-capsule--leaving {
+    animation: v2-capsule-leave 150ms var(--v2-ease-out-strong) forwards;
+    pointer-events: none;
+  }
+
+  /* Toolbar: 220ms, scale 0.95 to 1, 6px from the selection edge. */
+  .v2-toolbar--enter {
+    animation: v2-toolbar-enter 220ms var(--v2-ease-out-strong) both;
+  }
+
+  /* HUD exit: 140ms strong ease-out, opacity, 2px blur, 4px downward travel. */
+  .v2-capture-hud--exit {
+    animation: v2-hud-exit 140ms var(--v2-ease-out-strong) forwards;
+    pointer-events: none;
+  }
+
+  /* Running to done/error is a width morph; the badge pops in place. */
+  .v2-capture-hud {
+    transition: width 200ms var(--v2-ease-out-strong);
+  }
+
+  /* Popup close: 150ms strong ease-out, opacity, 2px blur, 4px travel. */
+  .v2-popup--closing {
+    animation: v2-popup-exit 150ms var(--v2-ease-out-strong) forwards;
+    pointer-events: none;
+  }
+
+  @media (hover: hover) {
+    .v2-handle:hover::after {
+      scale: 1.15;
+    }
+
+    .v2-handle:active::after {
+      scale: 0.92;
+    }
+  }
+}

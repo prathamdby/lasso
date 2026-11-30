@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lasso 40,000 px marker fixture</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #f5d742;
+      }
+
+      html {
+        scrollbar-width: none;
+      }
+
+      html::-webkit-scrollbar {
+        display: none;
+      }
+
+      body {
+        overflow-x: hidden;
+      }
+
+      #page {
+        position: relative;
+        width: 100%;
+        height: 40000px;
+        overflow: hidden;
+      }
+
+      #page canvas {
+        position: absolute;
+        left: 0;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="page" aria-label="40,000 pixel marker page"></div>
+    <script>
+      (() => {
+        const PAGE_HEIGHT = 40000;
+        const TILE_HEIGHT = 2000;
+        const MARKER_WIDTH = 8;
+        const CELL_CSS_PX = 64;
+        const COLOR_A = "#f5d742";
+        const COLOR_B = "#3fa7d6";
+        const MARKER_BLUE = 90;
+        const page = document.getElementById("page");
+
+        if (!page) {
+          return;
+        }
+
+        const tileCount = PAGE_HEIGHT / TILE_HEIGHT;
+        const tiles = [];
+
+        for (let index = 0; index < tileCount; index += 1) {
+          const canvas = document.createElement("canvas");
+          const context = canvas.getContext("2d", { alpha: false });
+
+          if (!context) {
+            return;
+          }
+
+          canvas.setAttribute("aria-hidden", "true");
+          page.append(canvas);
+          tiles.push({ canvas, context, index });
+        }
+
+        const isOdd = (value) => Math.abs(value % 2) === 1;
+
+        const paintCheckerboard = (
+          context,
+          widthDevice,
+          heightDevice,
+          topDevice,
+          cellDevice
+        ) => {
+          context.fillStyle = COLOR_A;
+          context.fillRect(0, 0, widthDevice, heightDevice);
+          context.fillStyle = COLOR_B;
+
+          const offsetY = topDevice % cellDevice;
+          const baseRow = Math.floor(topDevice / cellDevice);
+
+          for (
+            let row = 0;
+            row * cellDevice - offsetY < heightDevice;
+            row += 1
+          ) {
+            const top = row * cellDevice - offsetY;
+
+            for (
+              let column = 0;
+              column * cellDevice < widthDevice;
+              column += 1
+            ) {
+              if (isOdd(baseRow + row + column)) {
+                context.fillRect(
+                  column * cellDevice,
+                  top,
+                  cellDevice,
+                  cellDevice
+                );
+              }
+            }
+          }
+        };
+
+        const paintMarkers = (context, dpr, topDevice, heightDevice, width) => {
+          for (let localRow = 0; localRow < heightDevice; localRow += 1) {
+            const pageRow = Math.floor((topDevice + localRow) / dpr);
+            const red = pageRow % 256;
+            const green = Math.floor(pageRow / 256) % 256;
+
+            context.fillStyle = `rgb(${red}, ${green}, ${MARKER_BLUE})`;
+            context.fillRect(0, localRow, width, 1);
+          }
+        };
+
+        const render = () => {
+          const dpr = window.devicePixelRatio || 1;
+          const widthCss = Math.max(1, document.documentElement.clientWidth);
+          const widthDevice = Math.max(1, Math.round(widthCss * dpr));
+          const markerDevice = Math.max(
+            1,
+            Math.min(widthDevice, Math.round(MARKER_WIDTH * dpr))
+          );
+          const cellDevice = Math.max(1, Math.round(CELL_CSS_PX * dpr));
+
+          page.style.height = `${PAGE_HEIGHT}px`;
+
+          for (const tile of tiles) {
+            const topCss = tile.index * TILE_HEIGHT;
+            const topDevice = Math.round(topCss * dpr);
+            const heightDevice = Math.max(1, Math.round(TILE_HEIGHT * dpr));
+
+            tile.canvas.width = widthDevice;
+            tile.canvas.height = heightDevice;
+            tile.canvas.style.top = `${topDevice / dpr}px`;
+            tile.canvas.style.width = `${widthDevice / dpr}px`;
+            tile.canvas.style.height = `${heightDevice / dpr}px`;
+
+            paintCheckerboard(
+              tile.context,
+              widthDevice,
+              heightDevice,
+              topDevice,
+              cellDevice
+            );
+            paintMarkers(
+              tile.context,
+              dpr,
+              topDevice,
+              heightDevice,
+              markerDevice
+            );
+          }
+        };
+
+        render();
+
+        let resizeTimer = 0;
+
+        window.addEventListener("resize", () => {
+          window.clearTimeout(resizeTimer);
+          resizeTimer = window.setTimeout(render, 80);
+        });
+      })();
+    </script>
+  </body>
+</html>

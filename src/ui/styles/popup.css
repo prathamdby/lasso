@@ -1,0 +1,244 @@
+/*
+ * Popup sheet. 320px wide, tokens shared with the overlay. First paint is
+ * final: no transition exists outside the motion sheet, and the only animated
+ * state is close (150ms var(--v2-ease-out-strong), opacity, 2px blur, 4px travel).
+ *
+ * Real Geist typography ships as subset Latin variable woff2 in
+ * public/fonts/ so the popup renders Doop's type instead of system fonts.
+ */
+
+@import "./tokens.css";
+@import "./base.css";
+@import "./motion.css";
+
+@font-face {
+  font-family: "Lasso Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/geist-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Lasso Geist Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/geist-mono-latin.woff2") format("woff2");
+}
+
+html {
+  background: var(--v2-ground);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  width: 320px;
+  overflow: hidden;
+  background: var(--v2-ground);
+  color: var(--v2-ink);
+  color-scheme: dark;
+  font-family: var(--v2-font-sans);
+  font-size: var(--v2-text-md);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.v2-popup {
+  box-sizing: border-box;
+  width: 320px;
+  padding: 8px 8px 10px;
+  background: var(--v2-ground);
+}
+
+.v2-popup__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 8px 0 12px;
+  margin-bottom: 4px;
+}
+
+.v2-popup__mark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--v2-ink);
+  font-size: var(--v2-text-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1;
+}
+
+.v2-popup__mark img,
+.v2-popup__mark svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.v2-popup__titles {
+  display: contents;
+}
+
+.v2-popup__title {
+  margin: 0;
+  color: var(--v2-ink);
+  font-size: var(--v2-text-lg);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+
+.v2-popup__subtitle {
+  display: none;
+}
+
+.v2-popup__shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+}
+
+.v2-popup__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.v2-popup__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--v2-r-group);
+  background: var(--v2-surface);
+  box-shadow:
+    inset 0 0 0 1px var(--v2-edge),
+    inset 0 1px 0 var(--v2-fill-quiet),
+    var(--v2-lift);
+}
+
+.v2-popup__group + .v2-popup__group {
+  margin-top: 8px;
+}
+
+.v2-popup__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 4px;
+  color: var(--v2-ink-3);
+  font-size: var(--v2-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.v2-popup__heading-meta {
+  color: var(--v2-ink-3);
+  font-family: var(--v2-font-mono);
+  font-size: var(--v2-text-xs);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.v2-popup__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.v2-popup__format {
+  padding: 4px 6px 6px;
+}
+
+.v2-popup__format .v2-segmented {
+  display: flex;
+  width: 100%;
+}
+
+.v2-popup__format .v2-segmented__option {
+  flex: 1 1 0;
+}
+
+.v2-popup__note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--v2-r-row);
+  background: var(--v2-fill-quiet);
+  color: var(--v2-ink-3);
+  font-size: var(--v2-text-xs);
+  line-height: 1.35;
+}
+
+.v2-popup__note--restricted {
+  background: var(--v2-red-tint);
+  color: var(--v2-ink-2);
+}
+
+/*
+ * Inline capture HUD. base.css owns the shared surface and row recipe; in the
+ * 320px popup the HUD fills the stage and lets a long error row wrap its
+ * actions onto a second line instead of clipping.
+ */
+.v2-popup .v2-capture-hud {
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-height: 36px;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.v2-popup .v2-capture-hud__run-actions,
+.v2-popup .v2-capture-hud__error-actions {
+  margin-left: auto;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.v2-popup--closing {
+  pointer-events: none;
+}
+
+.v2-popup__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 6px 2px;
+  color: var(--v2-ink-3);
+  font-size: var(--v2-text-xs);
+  line-height: 1;
+}
+
+.v2-popup__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.v2-popup__status-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: var(--v2-r-pill);
+  background: var(--v2-green);
+}
+
+.v2-popup__status-dot--restricted {
+  background: var(--v2-red);
+}

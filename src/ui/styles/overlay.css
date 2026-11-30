@@ -1,0 +1,305 @@
+/*
+ * Overlay sheet. Import order is part of the contract: host.css must be first
+ * so the host reset and the hidden rule are adopted before any recipe.
+ */
+
+@import "./host.css";
+@import "./tokens.css";
+@import "./base.css";
+@import "./motion.css";
+
+/* ------------------------------------------------------------------- Layer */
+
+.v2-overlay {
+  position: fixed;
+  inset: 0;
+  overflow: visible;
+  color: var(--v2-ink);
+  font-family: var(--v2-font-sans);
+  font-size: var(--v2-text-md);
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------- Selection */
+
+/*
+ * Bright cutout selection: a 1px guide line plus a 4000px scrim shadow that
+ * dims everything outside the box while the selected pixels stay untouched.
+ * The box itself never takes pointer events, so Shift+click still reaches the
+ * page and unions another member.
+ */
+.v2-selection {
+  position: fixed;
+  z-index: 3;
+  box-sizing: border-box;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1px var(--v2-guide),
+    0 0 0 2px color-mix(in oklch, var(--v2-shade) 50%, transparent),
+    0 0 0 4000px var(--v2-scrim);
+}
+
+.v2-selection[data-tone="hover"] {
+  background: color-mix(in oklch, var(--v2-accent) 8%, transparent);
+  box-shadow:
+    0 0 0 1px var(--v2-accent),
+    0 0 0 3px var(--v2-accent-tint);
+}
+
+.v2-selection[data-tone="member"] {
+  box-shadow: none;
+  outline: 1px dashed var(--v2-accent);
+  outline-offset: 0;
+}
+
+.v2-selection__count {
+  position: absolute;
+  top: -14px;
+  left: -6px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.v2-selection__size {
+  position: absolute;
+  right: 0;
+  bottom: -32px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------- Handles */
+
+/*
+ * Eight resize handles. Each is a 24 x 24 hit target centred on its edge.
+ * Corners paint an 8 x 8 square; n/s paint 16 x 4 bars and e/w paint 4 x 16
+ * bars, matching the Doop V2Selection geometry.
+ */
+.v2-handle {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.v2-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--v2-guide);
+  box-shadow:
+    0 0 0 1px var(--v2-shade),
+    var(--v2-lift);
+  transform: translate(-50%, -50%);
+}
+
+.v2-handle--n::after,
+.v2-handle--s::after {
+  width: 16px;
+  height: 4px;
+}
+
+.v2-handle--e::after,
+.v2-handle--w::after {
+  width: 4px;
+  height: 16px;
+}
+
+.v2-handle--nw {
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -50%);
+  cursor: nwse-resize;
+}
+
+.v2-handle--n {
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  cursor: ns-resize;
+}
+
+.v2-handle--ne {
+  top: 0;
+  right: 0;
+  transform: translate(50%, -50%);
+  cursor: nesw-resize;
+}
+
+.v2-handle--e {
+  top: 50%;
+  right: 0;
+  transform: translate(50%, -50%);
+  cursor: ew-resize;
+}
+
+.v2-handle--se {
+  right: 0;
+  bottom: 0;
+  transform: translate(50%, 50%);
+  cursor: nwse-resize;
+}
+
+.v2-handle--s {
+  bottom: 0;
+  left: 50%;
+  transform: translate(-50%, 50%);
+  cursor: ns-resize;
+}
+
+.v2-handle--sw {
+  bottom: 0;
+  left: 0;
+  transform: translate(-50%, 50%);
+  cursor: nesw-resize;
+}
+
+.v2-handle--w {
+  top: 50%;
+  left: 0;
+  transform: translate(-50%, -50%);
+  cursor: ew-resize;
+}
+
+/* ---------------------------------------------------------------- SizeChip */
+
+/*
+ * Positioning wrapper only: the readout itself is one or two float chips
+ * (tag + dimensions) beside the geometry, exactly like the Doop frames.
+ */
+.v2-size-chip {
+  position: fixed;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- Toolbar */
+
+.v2-toolbar {
+  position: fixed;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 4px;
+  border-radius: var(--v2-r-pill);
+  background: var(--v2-surface);
+  box-shadow: var(--v2-float);
+  color: var(--v2-ink);
+  pointer-events: auto;
+}
+
+.v2-toolbar__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.v2-toolbar__inset-label {
+  padding: 0 4px 0 8px;
+  color: var(--v2-ink-2);
+  font-family: var(--v2-font-sans);
+  font-size: var(--v2-text-btn);
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  -webkit-font-smoothing: antialiased;
+}
+
+.v2-toolbar--enter {
+  transform-origin: 50% 100%;
+}
+
+.v2-toolbar--enter[data-placement="below"] {
+  --v2-toolbar-shift: -6px;
+
+  transform-origin: 50% 0%;
+}
+
+/* ------------------------------------------------------------ QuickPreview */
+
+.v2-quick-preview {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  z-index: 5;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+/* ---------------------------------------------------------------- HintBar */
+
+.v2-hint-bar--dock {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+}
+
+/* ---------------------------------------------------------------- Notice */
+
+.v2-notice--dock {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  z-index: 7;
+  transform: translateX(-50%);
+}
+
+/* -------------------------------------------------------------- CaptureHud */
+
+/*
+ * Dock only. The surface, row, and phase recipe lives in base.css because the
+ * popup renders the same HUD inline. Always bottom-centre at 24px (Doop
+ * 07a/07b); the lift shadow stays exactly --v2-lift for the stitch band.
+ */
+.v2-capture-hud {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 6;
+  transform: translateX(-50%);
+}
+
+/* ------------------------------------------------------------------ Desktop */
+
+@media (max-width: 520px) {
+  .v2-capture-hud {
+    max-width: calc(100vw - 16px);
+  }
+
+  .v2-capture-hud__timer {
+    display: none;
+  }
+
+  .v2-hint-bar--dock {
+    max-width: calc(100vw - 16px);
+  }
+}
+
+/* --------------------------------------------------------------- Hover only */
+
+@media (hover: hover) {
+  .v2-handle:hover::after {
+    background: var(--v2-ink);
+  }
+}

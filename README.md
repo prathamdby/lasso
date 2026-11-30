@@ -2,137 +2,96 @@
 
 # Lasso
 
-**Chrome extension for fast, precise screenshots**
+**Precise screenshots without leaving the page**
 
-`lasso` · Manifest V3 · Chrome / Brave / Edge
+`lasso` · Manifest V3 · Chromium · Firefox · Safari (MV3)
 
 </div>
 
-> **Capture without leaving the page.** Pick one or more elements, drag a region, grab the viewport, or stitch a full-page shot. Set the download type in the popup, then copy or download from the selection toolbar.
+> **Capture without leaving the page.** Hover to pick one or more elements, drag a region, lock the viewport, or stream a full-page PNG. Copy to the clipboard or save a file — no accounts, no uploads, no backend.
 
-Lasso is a lightweight browser extension for screenshot workflows that need more control than a full-tab capture. It runs entirely in your browser. No accounts, no uploads, no backend.
+Lasso v2 is a ground-up rewrite with a deliberately small footprint:
 
-**[Get started](#getting-started)**
-
----
-
-## Table of Contents
-
-- [Getting Started](#getting-started)
-- [Capture modes](#capture-modes)
-- [Keyboard shortcuts](#keyboard-shortcuts)
-- [How it works](#how-it-works)
-- [Permissions](#permissions)
-- [Development](#development)
-- [License](#license)
-
-## Getting Started
-
-### 1. Load unpacked (development)
-
-1. Clone this repository.
-2. Open `chrome://extensions` (or your Chromium browser equivalent).
-3. Enable **Developer mode**.
-4. Click **Load unpacked** and select the project folder.
-5. Pin **Lasso** from the extensions menu.
-
-### 2. First capture
-
-**Option A.** Press `Ctrl+Shift+S` (`Cmd+Shift+S` on macOS) to open the capture preview.
-
-**Option B.** Click the Lasso toolbar icon and choose a mode from the popup.
-
-In preview mode you can hover to pick an element, **Shift+click** to add more elements into one combined selection, drag to draw a region, or use **Save visible** / **Save full page** in the top-right panel.
+- **Zero idle cost.** No content scripts and no `<all_urls>`. The overlay is injected only when you press the shortcut or use the popup.
+- **Focus-safe clipboard.** Copy keeps working after Alt-Tab: Chrome writes from the service worker, Firefox from its background page, and older Chromium and Safari use a click-armed `ClipboardItem` kept alive by capture liveness.
+- **No 32,767 px ceiling.** Full-page PNGs stream into one file while the page scrolls; the output height is only known at the end. JPEG/WebP split into parts at encoder limits, and an early stop always shows a notice.
+- **Redesign v2 UI.** A SolidJS overlay in a closed Shadow DOM, including the Agentic Capture Loader and the bottom-docked capture HUD.
 
 ## Capture modes
 
-| Mode          | How to start      | What it does                                                                               |
-| ------------- | ----------------- | ------------------------------------------------------------------------------------------ |
-| **Preview**   | `Ctrl+Shift+S`    | Dimmed overlay. Pick (Shift+click to add elements), freestyle draw, visible, or full page. |
-| **Visible**   | Popup → Visible   | Locks the current viewport. Resize, then copy or download.                                 |
-| **Full page** | Popup → Full page | Renders the page in one pass. Fixed navbars appear once. Optional crop before export.      |
-| **Pick**      | Popup → Pick      | Hover elements, click to lock. Shift+click to add more into one bounding box.              |
-| **Freestyle** | Popup → Freestyle | Drag a custom box on the page.                                                             |
+| Mode | How to start | What it does |
+| --- | --- | --- |
+| **Preview** | Toolbar button or shortcut | Dimmed overlay: pick an element, Shift+click to add more, or drag a region. |
+| **Visible** | Popup → Visible | Locks the current viewport; resize, then copy or save. |
+| **Full page** | Popup → Full page | Streams the whole page into one PNG, or parts for JPEG/WebP. |
+| **Pick** | Popup → Pick | Hover and click to lock an element; Shift+click adds to the union. |
+| **Freestyle** | Popup → Freestyle | Drag a custom box on the page. |
 
-After a selection is locked, use the toolbar to **copy** (`Ctrl+C`) or **download** (`Ctrl+S`). Press `Esc` to cancel. If a multi-element pick union extends beyond the viewport, Lasso crops it to the visible area and captures that region.
+While a selection is locked, `Ctrl+C` copies it and `Ctrl+S` saves it (`Cmd` on macOS). `Esc` cancels. Centered resize uses `Ctrl` on Windows/Linux and `Option` on macOS; `Shift` preserves the aspect ratio, and both combine.
 
-## Export format
+## Install an unpacked build
 
-Use the popup dropdown to choose **PNG** (lossless, default), **JPEG**, or **WebP** before capture. The choice is remembered for next time and works in every flow, including the hotkey and preview. JPEG and WebP are encoded at a high default quality.
-
-Copies to the clipboard are always PNG — the async clipboard reliably accepts only PNG — so the format choice affects downloaded files, not clipboard copies.
-
-## Keyboard shortcuts
-
-| Shortcut                       | Action                                              |
-| ------------------------------ | --------------------------------------------------- |
-| `Ctrl+Shift+S` / `Cmd+Shift+S` | Open capture preview                                |
-| `Esc`                          | Cancel capture                                      |
-| `Ctrl+C` / `Cmd+C`             | Copy locked selection (while toolbar is active)     |
-| `Ctrl+S` / `Cmd+S`             | Download locked selection (while toolbar is active) |
-
-If `Ctrl+Shift+S` conflicts with a browser shortcut, change or disable the conflicting binding in your browser shortcut settings, or rebind Lasso at `chrome://extensions/shortcuts`.
-
-## How it works
-
-```mermaid
-flowchart LR
-  User[User] --> Popup[Popup or hotkey]
-  Popup --> BG[background.js]
-  BG --> CS[content.js]
-  CS --> Select[Selection UI]
-  Select --> Capture[chrome.tabs.captureVisibleTab]
-  Capture --> Export[Copy or download]
+```sh
+bun install
+bun run build            # Chromium
+bun run build:firefox
+bun run build:safari
 ```
 
-1. **Popup or command** tells the background worker which capture mode to start.
-2. **Content script** renders the overlay, selection box, and toolbar on the active tab.
-3. **Background** captures the tab, then asks the content script to crop or stitch. Full-page shots render in one pass through the debugger (Chrome shows a debugging bar meanwhile) and fall back to scroll-and-stitch if the debugger is unavailable.
-4. **Export** writes to the clipboard or triggers a download. Images stay on your machine.
+Then load the generated directory:
+
+- **Chromium (120+):** open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select `.output/chrome-mv3`.
+- **Firefox (128 ESR+):** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `.output/firefox-mv3/manifest.json`.
+- **Safari (macOS, MV3):** run the build, then `xcrun safari-web-extension-converter .output/safari-mv3` on a Mac. This step cannot run on Linux.
+
+## Development commands
+
+| Command | Purpose |
+| --- | --- |
+| `bun install` | Install the pinned toolchain. |
+| `bun run dev` | WXT dev server for Chromium with hot reload. |
+| `bun run build` | Build Chromium MV3 into `.output/chrome-mv3`. |
+| `bun run build:firefox` | Build Firefox MV3 into `.output/firefox-mv3`. |
+| `bun run build:safari` | Build Safari MV3 into `.output/safari-mv3`. |
+| `bun run test` | Vitest suite with a JSON report for the ownership checks. |
+| `bun run verify` | Full gate: typecheck, lint, test, test ownership, all three builds, bundle budget. |
+| `bun run bench:png` | PNG stream throughput and peak RSS (`-- --quick` for a short pass). |
+| `bun run serve:fixtures` | Serve `tests/pages/*.html` with fixture CSP headers for manual QA. |
+| `bun run verify:capture` | Check a saved PNG against a fixture: dimensions, row markers, palette. |
+
+`bun run verify:capture` takes a file: `bun run verify:capture shot.png --expect tall-40k --dpr 2`. Manual browser QA checklists live in `docs/rewrite/qa-checklist.md`; automation never drives a browser.
 
 ## Permissions
 
-| Permission       | Why                                                                                          |
-| ---------------- | -------------------------------------------------------------------------------------------- |
-| `activeTab`      | Capture the tab you are working in.                                                          |
-| `scripting`      | Inject capture UI when needed.                                                               |
-| `downloads`      | Save downloaded screenshots.                                                                 |
-| `clipboardWrite` | Copy PNG to clipboard.                                                                       |
-| `debugger`       | Render full-page screenshots in one pass; Chrome shows a debugging bar while it runs.        |
-| `<all_urls>`     | Run on any site you screenshot and handle the global hotkey without opening the popup first. |
+| Permission | Chromium | Firefox | Safari | Why |
+| --- | --- | --- | --- | --- |
+| `activeTab` | yes | yes | yes | Capture only the tab you invoked Lasso on. |
+| `scripting` | yes | yes | yes | Inject the overlay on demand. |
+| `downloads` | yes | yes | no | Save files; Safari uses an in-page anchor download instead. |
+| `clipboardWrite` | yes | yes | yes | Copy PNGs to the clipboard. |
+| `storage` | yes | yes | yes | Remember the export format. |
+| `offscreen` | yes | no | no | Turn the encoded Blob into an object URL for `downloads`. |
 
-Lasso does not send page content to any external service.
+There is **no** `debugger`, **no** `<all_urls>`, and **no** `content_scripts` declaration. Lasso sends no page content anywhere.
 
-## Development
+## Shortcuts
 
-Project layout:
+| Browser                | Default binding                             |
+| ---------------------- | ------------------------------------------- |
+| Chrome / Edge / Safari | `Ctrl+Shift+S` (`Command+Shift+S` on macOS) |
+| Firefox                | `Alt+Shift+S`                               |
 
-| File                                    | Role                                                          |
-| --------------------------------------- | ------------------------------------------------------------- |
-| `manifest.json`                         | Extension manifest (MV3).                                     |
-| `messages.js`                           | Shared message type constants.                                |
-| `background.js`                         | Capture orchestration and downloads.                          |
-| `content.js`                            | Content-script entry and message dispatch.                    |
-| `capture-pipeline.js`                   | Crop, stitch, and export.                                     |
-| `geometry.js`                           | Pure capture geometry: canvas sizing, slices, crops, pinning. |
-| `fixed-elements.js`                     | Pin and release fixed/sticky elements during capture.         |
-| `selection-ui.js`                       | Overlay, selection, and toolbar UI.                           |
-| `content.css`                           | In-page capture chrome.                                       |
-| `hotkey.js`                             | `Ctrl+Shift+S` listener on each tab.                          |
-| `popup.html` / `popup.js` / `popup.css` | Toolbar popup.                                                |
-| `icons/`                                | Extension icons (`icon.svg` source, PNG sizes for the store). |
-| `test/`                                 | Unit tests for `geometry.js` (no dependencies).               |
+Firefox owns `Ctrl+Shift+S` for its screenshot tool, and Edge owns it for Web capture, so the default is per browser. The popup always shows the **real** binding from `commands.getAll()`; if it is unset or conflicting, the popup offers **Set shortcut**.
 
-Run the unit tests with Node 18 or newer. There are no dependencies to install:
+## Browser support
 
-```sh
-node --test test/*.test.js
-```
+Per the v2 sign-off rule (§13 M5), a browser is announced only after its external gates are recorded. Until then it is listed as unverified:
 
-They cover the pure geometry in `geometry.js`. The DOM and capture behavior around
-it is verified by loading the extension and capturing a real page.
-
-After code changes, reload the extension on `chrome://extensions`.
+| Browser | Status |
+| --- | --- |
+| **Chromium 120+** | **Verified locally.** Build, manifest, unit, bundle, and benchmark gates pass on the Chromium 158 host; manual browser QA is ready to run. |
+| **Firefox 128 ESR+** | **Unverified live.** Built, manifest-checked, and unit-tested here; live cross-browser verification is pending an external Firefox machine. |
+| **Safari MV3** | **Unverified live.** Built, manifest-checked, and unit-tested here; converter build and live verification are pending a macOS machine. |
 
 ## License
 

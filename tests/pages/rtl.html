@@ -1,0 +1,219 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lasso RTL fixture</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+      }
+
+      html {
+        overflow-y: scroll;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #f7f3e8;
+        color: #1f2a36;
+      }
+
+      body {
+        direction: rtl;
+        text-align: right;
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 56px;
+        padding: 0 7vw;
+        background: #1f2a36;
+        color: #f7f3e8;
+      }
+
+      header h1 {
+        margin: 0;
+        font-size: 20px;
+      }
+
+      header span {
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+        opacity: 0.75;
+      }
+
+      main {
+        padding: 32px 7vw 96px;
+      }
+
+      .intro {
+        max-width: 780px;
+        margin-bottom: 48px;
+        font-size: 18px;
+        line-height: 1.8;
+      }
+
+      .card {
+        box-sizing: border-box;
+        min-height: 620px;
+        margin-bottom: 28px;
+        padding: 40px 48px;
+        border: 1px solid #c9bfa9;
+        border-radius: 18px;
+        background: #fffdf7;
+      }
+
+      .card:nth-child(even) {
+        background: #eef4f7;
+        border-color: #a9c3cf;
+      }
+
+      .card h2 {
+        margin: 0 0 16px;
+        font-size: 30px;
+      }
+
+      .card p {
+        max-width: 700px;
+        margin: 0 0 14px;
+        line-height: 1.8;
+      }
+
+      .card .metric {
+        display: inline-block;
+        margin-top: 12px;
+        padding: 6px 12px;
+        border: 1px solid currentColor;
+        border-radius: 999px;
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+        direction: ltr;
+      }
+
+      .scroll-note {
+        position: fixed;
+        bottom: 16px;
+        left: 16px;
+        z-index: 20;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: #1f2a36;
+        color: #f7f3e8;
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+        direction: ltr;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>صفحة من اليمين إلى اليسار</h1>
+      <span>dir="rtl"</span>
+    </header>
+
+    <main>
+      <p class="intro">
+        This page uses a right-to-left writing direction. The document scrollbar
+        sits on the left edge in Chromium, which changes the viewport geometry
+        that a capture must use. Selection outlines, size chips, and the capture
+        HUD must all stay correctly positioned.
+      </p>
+
+      <section class="card">
+        <h2>القسم الأول</h2>
+        <p>
+          النص العربي يملأ هذا القسم. يجب أن تبقى واجهة لاسو فوق الصفحة وأن تحافظ
+          على اتجاهها الأيسر، بينما يبقى نص الصفحة من اليمين إلى اليسار.
+        </p>
+        <p>
+          A full-page capture must report the scrollbar on the left and must not
+          shift the page horizontally when the overlay hides and restores.
+        </p>
+        <span class="metric">scrollbar: left</span>
+      </section>
+
+      <section class="card">
+        <h2>القسم الثاني</h2>
+        <p>
+          يختبر هذا القسم تمرير الصفحة لمسافة أكبر من ارتفاع الشاشة. يجب أن
+          تتطابق الصفوف المجمعة مع المواضع الفعلية للتمرير بعد كل خطوة.
+        </p>
+        <p>
+          Capture visible area here, then full page. The output width must equal
+          the viewport width without the scrollbar, and the left marker column
+          in a stitched image must stay at x = 0.
+        </p>
+        <span class="metric">width: viewport - scrollbar</span>
+      </section>
+
+      <section class="card">
+        <h2>القسم الثالث</h2>
+        <p>
+          التمرير السلس والارتساء ليسا مفعّلين في هذه الصفحة. الهدف هو التحقق من
+          الهندسة الأفقية والاتجاه، لا من سلوك الالتقاط.
+        </p>
+        <p>
+          The fixed scroll note at the bottom-left uses a left offset. It should
+          remain at the left edge in both LTR and RTL, because it is positioned
+          with physical offsets.
+        </p>
+        <span class="metric">position: fixed</span>
+      </section>
+
+      <section class="card">
+        <h2>القسم الرابع</h2>
+        <p>
+          نصوص أطول لزيادة ارتفاع المستند. يجب أن تظل كل بطاقة في مكانها بعد
+          انتهاء الالتقاط، وأن يعود التمرير إلى الموضع الأصلي.
+        </p>
+        <p>
+          When the overlay is hidden for a grab, no page pixel may change. The
+          hostile-host test lives on the shutter fixture; this page checks that
+          hiding does not reflow a direction-sensitive layout.
+        </p>
+        <span class="metric">dir: rtl</span>
+      </section>
+
+      <section class="card">
+        <h2>القسم الخامس</h2>
+        <p>
+          نهاية صفحة الاتجاه من اليمين إلى اليسار. استخدم قارئ الشاشة أو التنقل
+          بلوحة المفاتيح للتحقق من أن أزرار لاسو ما زالت قابلة للوصول.
+        </p>
+        <p>
+          End of the RTL fixture. The page is deliberately taller than five
+          viewports so a full-page capture must cover every card in order.
+        </p>
+        <span class="metric">end of fixture</span>
+      </section>
+    </main>
+
+    <div class="scroll-note" id="scroll-note">scrollY 0</div>
+
+    <script>
+      (() => {
+        const note = document.getElementById("scroll-note");
+
+        if (!note) {
+          return;
+        }
+
+        const sync = () => {
+          note.textContent = `scrollY ${Math.round(window.scrollY)}`;
+        };
+
+        sync();
+        window.addEventListener("scroll", sync, { passive: true });
+      })();
+    </script>
+  </body>
+</html>

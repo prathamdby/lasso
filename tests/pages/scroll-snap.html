@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lasso scroll-snap fixture</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+      }
+
+      html {
+        scroll-snap-type: y mandatory;
+        scroll-behavior: smooth;
+        overflow-anchor: auto;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #11161d;
+        color: #f4f1e8;
+      }
+
+      body {
+        overflow-anchor: auto;
+      }
+
+      .snap-section {
+        box-sizing: border-box;
+        display: grid;
+        height: 100vh;
+        padding: 8vw;
+        place-items: center;
+        overflow-anchor: auto;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+        text-align: center;
+      }
+
+      .snap-section:nth-child(odd) {
+        background: #f4f1e8;
+        color: #11161d;
+      }
+
+      .snap-section:nth-child(even) {
+        background: #1d3b53;
+        color: #f4f1e8;
+      }
+
+      .snap-section h2 {
+        margin: 0;
+        font-size: clamp(48px, 12vw, 132px);
+        line-height: 0.95;
+      }
+
+      .snap-section p {
+        max-width: 640px;
+        margin: 18px auto 0;
+        font-size: 17px;
+        line-height: 1.6;
+      }
+
+      .anchor-note {
+        display: inline-block;
+        margin-top: 24px;
+        padding: 8px 12px;
+        border: 1px solid currentColor;
+        border-radius: 999px;
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="snap-section">
+      <div>
+        <h2>Snap 1</h2>
+        <p>
+          Mandatory vertical scroll snapping. Scrolling must land on a section
+          start, and a capture must disable snapping while it moves the page.
+        </p>
+        <span class="anchor-note">overflow-anchor: auto</span>
+      </div>
+    </section>
+    <section class="snap-section">
+      <div>
+        <h2>Snap 2</h2>
+        <p>
+          Smooth scrolling is enabled on the root. Programmatic scrolls during a
+          capture must switch to instant behavior or they will be recorded
+          mid-animation.
+        </p>
+        <span class="anchor-note">scroll-behavior: smooth</span>
+      </div>
+    </section>
+    <section class="snap-section">
+      <div>
+        <h2>Snap 3</h2>
+        <p>
+          Scroll anchoring is left at its default so content inserted above the
+          viewport can shift the scroll position. The coverage engine must
+          detect that shift and repair it instead of writing the wrong rows.
+        </p>
+      </div>
+    </section>
+    <section class="snap-section">
+      <div>
+        <h2>Snap 4</h2>
+        <p>
+          Each section is exactly one viewport tall. At a viewport height of 800
+          CSS pixels, this page is eight thousand CSS pixels tall.
+        </p>
+      </div>
+    </section>
+    <section class="snap-section">
+      <div>
+        <h2>Snap 5</h2>
+        <p>
+          Try a visible-area capture here, then a full-page capture. Both must
+          restore the original scroll position and the root's snap styles.
+        </p>
+      </div>
+    </section>
+    <section class="snap-section">
+      <div>
+        <h2>Snap 6</h2>
+        <p>
+          A page script that calls scrollTo while the capture is running should
+          produce a gap or a stall, never a silent hole in the output.
+        </p>
+      </div>
+    </section>
+    <section class="snap-section">
+      <div>
+        <h2>Snap 7</h2>
+        <p>
+          The dashed anchor note on each section marks rows that are stable
+          under scroll anchoring. Use it to spot a one-row shift in a stitched
+          capture.
+        </p>
+      </div>
+    </section>
+    <section class="snap-section">
+      <div>
+        <h2>Snap 8</h2>
+        <p>
+          End of the snap fixture. Release the mouse wheel and confirm the page
+          rests exactly on a section boundary before capturing.
+        </p>
+      </div>
+    </section>
+  </body>
+</html>

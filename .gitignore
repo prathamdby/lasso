@@ -20,3 +20,8 @@ dist/
 
 # Dependencies
 node_modules/
+
+# Generated extension output
+.output/
+.wxt/
+.vitest/

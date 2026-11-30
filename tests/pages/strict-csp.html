@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lasso strict CSP fixture</title>
+  </head>
+  <body>
+    <main>
+      <h1>Strict CSP fixture</h1>
+      <p>
+        This page is served with
+        <code
+          >style-src 'self'; font-src 'none'; require-trusted-types-for
+          'script'</code
+        >. It deliberately contains no inline style, no inline script, and no
+        page font, so the Lasso overlay must adopt its own constructable
+        stylesheet and render without page cooperation.
+      </p>
+
+      <h2>Capture targets</h2>
+      <p>
+        The paragraphs below are intentionally plain. Choose visible area,
+        element pick, freestyle, or full page; every result must look styled
+        while this page's own text stays in the browser's default font.
+      </p>
+      <ul>
+        <li>A short inline target: <strong id="short">framed text</strong>.</li>
+        <li>A block target with padding and a border.</li>
+        <li>A nested target whose parent is larger than the child.</li>
+        <li>A text-only target with no background.</li>
+      </ul>
+
+      <section id="block-target">
+        <h2>Block target</h2>
+        <p>
+          Buttons and links here have no page handlers. The overlay must remain
+          interactive even though this document forbids injected style tags and
+          Trusted Types safeguards every script sink.
+        </p>
+        <p><a href="#end">Jump to the end</a></p>
+        <button type="button">A native button</button>
+      </section>
+
+      <section>
+        <h2>Long content</h2>
+        <p>
+          Lasso's shadow host uses inner-context <code>!important</code>
+          declarations, so the page cannot restyle it with a selector such as
+          <code>* { visibility: visible !important }</code>. This section is
+          long enough that a full-page capture must scroll and stitch several
+          frames.
+        </p>
+        <p>
+          The fixture also verifies that no web font is requested. The overlay's
+          own font faces are attached inside the closed shadow root and are not
+          subject to the page's <code>font-src 'none'</code> directive in
+          Chromium.
+        </p>
+        <p>
+          Repeated text keeps the document tall without any styling. Each
+          paragraph is part of the page's normal flow, so a full-page capture
+          must preserve the order and spacing of every one of them.
+        </p>
+        <p>
+          Ten more paragraphs follow. They exist only to create scroll distance
+          and to give the capture engine enough content to exercise its row
+          accounting.
+        </p>
+        <p>Paragraph one of ten.</p>
+        <p>Paragraph two of ten.</p>
+        <p>Paragraph three of ten.</p>
+        <p>Paragraph four of ten.</p>
+        <p>Paragraph five of ten.</p>
+        <p>Paragraph six of ten.</p>
+        <p>Paragraph seven of ten.</p>
+        <p>Paragraph eight of ten.</p>
+        <p>Paragraph nine of ten.</p>
+        <p id="end">Paragraph ten of ten, at the end of the fixture.</p>
+      </section>
+
+      <section>
+        <h2>Trusted Types note</h2>
+        <p>
+          A page that requires Trusted Types for script also rejects string
+          assignment to DOM XSS sinks. The overlay does not use such sinks, so
+          mounting, capture, and teardown must all succeed with the policy
+          enforced.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

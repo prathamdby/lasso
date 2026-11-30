@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lasso sticky fixture</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: #f4f1e8;
+        color: #1c2430;
+      }
+
+      .sticky-header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 48px;
+        padding: 0 20px;
+        background: #1c2430;
+        color: #f4f1e8;
+      }
+
+      .sticky-header strong {
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .late-nav {
+        display: none;
+        z-index: 30;
+        height: 44px;
+        align-items: center;
+        justify-content: center;
+        background: #d4512c;
+        color: #fff8ef;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+
+      .late-nav.is-fixed {
+        position: fixed;
+        top: 0;
+        right: 0;
+        left: 0;
+        display: flex;
+      }
+
+      .hero {
+        display: grid;
+        min-height: 100vh;
+        place-items: center;
+        box-sizing: border-box;
+        padding: 40px;
+        background: linear-gradient(160deg, #f5d742, #3fa7d6);
+        text-align: center;
+      }
+
+      .hero h1 {
+        max-width: 720px;
+        margin: 0;
+        font-size: clamp(36px, 8vw, 76px);
+        line-height: 1.05;
+      }
+
+      .hero p {
+        max-width: 620px;
+        margin: 24px auto 0;
+        font-size: 18px;
+        line-height: 1.6;
+      }
+
+      main {
+        display: block;
+      }
+
+      .section {
+        box-sizing: border-box;
+        min-height: 620px;
+        padding: 64px 10vw;
+        border-bottom: 1px solid #cfc6b4;
+      }
+
+      .section:nth-child(odd) {
+        background: #fbf8f0;
+      }
+
+      .section h2 {
+        margin: 0 0 16px;
+        font-size: 30px;
+      }
+
+      .section p {
+        max-width: 760px;
+        font-size: 17px;
+        line-height: 1.7;
+      }
+
+      .widget {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        z-index: 25;
+        box-sizing: border-box;
+        width: 210px;
+        padding: 14px;
+        border: 1px solid #1c2430;
+        border-radius: 12px;
+        background: #fff8ef;
+        box-shadow: 0 12px 30px rgb(28 36 48 / 22%);
+      }
+
+      .widget strong {
+        display: block;
+        margin-bottom: 6px;
+      }
+
+      .widget p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .scroll-readout {
+        position: fixed;
+        bottom: 18px;
+        left: 18px;
+        z-index: 25;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: #1c2430;
+        color: #f4f1e8;
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="sticky-header">
+      <strong>Sticky header</strong>
+      <span>always at top</span>
+    </header>
+
+    <nav class="late-nav" id="late-nav" aria-label="Late fixed navigation">
+      This navbar turns fixed after 200 px of scroll
+    </nav>
+
+    <section class="hero">
+      <div>
+        <h1>100vh hero</h1>
+        <p>
+          Scroll past 200 px and the orange navbar above appears as a fixed
+          element. Capture engines must pin it after scrolling, hide it when it
+          is a bottom-anchored overlay, and restore it on every exit.
+        </p>
+      </div>
+    </section>
+
+    <main>
+      <section class="section">
+        <h2>Section one</h2>
+        <p>
+          Sticky elements release during a stitch, fixed elements first seen
+          after scrolling are pinned or hidden, and a scrim that covers most of
+          the viewport is hidden. This fixture gives each treatment a visible
+          target.
+        </p>
+      </section>
+      <section class="section">
+        <h2>Section two</h2>
+        <p>
+          The fixed navbar is positioned at the top of the viewport only while
+          the document is scrolled. At scroll position zero it is absent, which
+          catches an engine that freezes fixed elements before its first scroll.
+        </p>
+      </section>
+      <section class="section">
+        <h2>Section three</h2>
+        <p>
+          The bottom-right widget stays fixed for the whole page. A full-page
+          capture must not paint it over the stitched rows, and the original
+          position must be restored when the capture ends.
+        </p>
+      </section>
+      <section class="section">
+        <h2>Section four</h2>
+        <p>
+          Resize the window before capturing to verify that the hero remains
+          exactly one viewport tall and that the sticky header does not jump by
+          a row.
+        </p>
+      </section>
+      <section class="section">
+        <h2>Section five</h2>
+        <p>
+          Scroll up and down repeatedly. The late navbar should appear and
+          disappear at the same 200 px threshold every time, without leaving an
+          inline style or a stale class behind.
+        </p>
+      </section>
+      <section class="section">
+        <h2>Section six</h2>
+        <p>
+          This section is intentionally long enough to make the page taller than
+          ten viewports at common laptop sizes, so coverage has to track the
+          real page height rather than a preallocated canvas.
+        </p>
+      </section>
+      <section class="section">
+        <h2>Section seven</h2>
+        <p>
+          A full-page capture from the top should include every section in
+          order. The final row must be the bottom of the last section, not the
+          bottom of the fixed widget.
+        </p>
+      </section>
+      <section class="section">
+        <h2>Section eight</h2>
+        <p>
+          End of the sticky fixture. The readout at the bottom-left reports the
+          current scroll offset so manual checks can compare it with the
+          capture's expected row markers.
+        </p>
+      </section>
+    </main>
+
+    <aside class="widget">
+      <strong>Bottom widget</strong>
+      <p>Fixed, bottom-anchored, and visible during scrolling.</p>
+    </aside>
+
+    <div class="scroll-readout" id="scroll-readout" aria-live="off">
+      scrollY 0
+    </div>
+
+    <script>
+      (() => {
+        const nav = document.getElementById("late-nav");
+        const readout = document.getElementById("scroll-readout");
+
+        if (!nav || !readout) {
+          return;
+        }
+
+        const sync = () => {
+          const scrolled = window.scrollY;
+          nav.classList.toggle("is-fixed", scrolled > 200);
+          readout.textContent = `scrollY ${Math.round(scrolled)}`;
+        };
+
+        sync();
+        window.addEventListener("scroll", sync, { passive: true });
+      })();
+    </script>
+  </body>
+</html>
