@@ -4,6 +4,8 @@
  * Hover: steel outline over the page with a float readout and a hint bar; the
  * page stays interactive because nothing here paints a scrim.
  * Locked: the bright cutout selection, handles, dashed members, count chip.
+ * Shift-hover paints the frame at the union the box would grow to. Handles stay
+ * on the committed rect, and the capture does not change until the click.
  *
  * All state comes from the overlay model. Resize handles only translate pointer
  * movement into model commands; the model owns geometry and modifiers.
@@ -31,6 +33,12 @@ const HOVER_HINTS = [
 const MEMBER_GAP_PX = 8;
 const COUNT_CHIP_HEIGHT_PX = 20;
 const EDGE_MARGIN_PX = 8;
+
+const rectsDiffer = (left: SelectionRect, right: SelectionRect): boolean =>
+  left.x !== right.x ||
+  left.y !== right.y ||
+  left.width !== right.width ||
+  left.height !== right.height;
 
 export const Picker = (props: PickerProps) => {
   let startX = 0;
@@ -175,44 +183,51 @@ export const Picker = (props: PickerProps) => {
         )}
       </Show>
 
-      <Show when={isLocked() ? props.model.rect() : null}>
-        {(rect) => (
-          <>
-            <Show when={props.model.pickCount() > 1}>
-              <For each={members()}>
-                {(memberRect) => <Selection rect={memberRect} tone="member" />}
-              </For>
-            </Show>
+      <Show when={isLocked() ? props.model.frameRect() : null}>
+        {(rect) => {
+          const committed = () => props.model.rect() ?? rect();
+          return (
+            <>
+              <Show when={props.model.pickCount() > 1}>
+                <For each={members()}>
+                  {(memberRect) => (
+                    <Selection rect={memberRect} tone="member" />
+                  )}
+                </For>
+              </Show>
 
-            <Selection
-              live={props.model.phase() === "resizing"}
-              onHandlePointerDown={handlePointerDown}
-              onHandlePointerMove={handlePointerMove}
-              onHandlePointerUp={handlePointerUp}
-              rect={rect()}
-              tone="locked"
-            />
+              <Selection
+                anchor={committed()}
+                grow={rectsDiffer(committed(), rect())}
+                live={props.model.phase() === "resizing"}
+                onHandlePointerDown={handlePointerDown}
+                onHandlePointerMove={handlePointerMove}
+                onHandlePointerUp={handlePointerUp}
+                rect={rect()}
+                tone="locked"
+              />
 
-            <Show when={props.model.pickCount() > 1}>
-              <span
-                class="v2-selection__count"
-                style={{
-                  left: `${Math.max(EDGE_MARGIN_PX, rect().x)}px`,
-                  position: "fixed",
-                  top: `${Math.max(
-                    EDGE_MARGIN_PX,
-                    rect().y - MEMBER_GAP_PX - COUNT_CHIP_HEIGHT_PX
-                  )}px`,
-                }}
-              >
-                <Chip
-                  label={`${props.model.pickCount()} elements`}
-                  tone="float"
-                />
-              </span>
-            </Show>
-          </>
-        )}
+              <Show when={props.model.pickCount() > 1}>
+                <span
+                  class="v2-selection__count"
+                  style={{
+                    left: `${Math.max(EDGE_MARGIN_PX, committed().x)}px`,
+                    position: "fixed",
+                    top: `${Math.max(
+                      EDGE_MARGIN_PX,
+                      committed().y - MEMBER_GAP_PX - COUNT_CHIP_HEIGHT_PX
+                    )}px`,
+                  }}
+                >
+                  <Chip
+                    label={`${props.model.pickCount()} elements`}
+                    tone="float"
+                  />
+                </span>
+              </Show>
+            </>
+          );
+        }}
       </Show>
     </>
   );

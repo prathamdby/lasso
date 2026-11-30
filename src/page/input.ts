@@ -18,6 +18,7 @@
  * Every listener is capture-phase and removed by the scope on close.
  */
 
+import type { Point } from "../core/coords";
 import type { KeyIntent, OverlayPhase } from "../core/modifiers";
 import { keyIntent } from "../core/modifiers";
 import type { Scope } from "../core/scope";
@@ -175,4 +176,168 @@ export const bindPageInput = (
     passive: false,
   });
   win.addEventListener("submit", onPageGesture, { capture: true });
+};
+
+export interface ShiftPreviewHandlers {
+  readonly clear: () => void;
+  readonly getMode: () => string;
+  readonly getPhase: () => string;
+  readonly isChrome: (target: EventTarget | null) => boolean;
+  readonly previewAt: (point: Point) => void;
+}
+
+type ShiftPreviewDecision = "clear" | "ignore" | "sample";
+
+interface ShiftPreviewInput {
+  readonly hasPoint: boolean;
+  readonly key: string;
+  readonly mode: string;
+  readonly overChrome: boolean;
+  readonly phase: string;
+  readonly repeat: boolean;
+  readonly shiftHeld: boolean;
+  readonly type: "blur" | "keydown" | "keyup" | "pointermove";
+}
+
+const shiftPreviewArmed = (input: ShiftPreviewInput): boolean =>
+  input.phase === "locked" && input.mode === "element";
+
+const canSampleShiftPreview = (input: ShiftPreviewInput): boolean =>
+  input.shiftHeld &&
+  input.hasPoint &&
+  !input.overChrome &&
+  shiftPreviewArmed(input);
+
+const shiftPreviewDecision = (
+  input: ShiftPreviewInput
+): ShiftPreviewDecision => {
+  if (input.type === "blur") {
+    return "clear";
+  }
+  if (input.type === "keyup" || input.type === "keydown") {
+    if (input.key !== "Shift" || input.repeat) {
+      return "ignore";
+    }
+    if (input.type === "keyup") {
+      return "clear";
+    }
+    return canSampleShiftPreview(input) ? "sample" : "clear";
+  }
+  if (!shiftPreviewArmed(input)) {
+    return "ignore";
+  }
+  return canSampleShiftPreview(input) ? "sample" : "clear";
+};
+
+/**
+ * Shift-hover preview for a locked element selection.
+ *
+ * Page moves are observed on the window. Handle and toolbar moves are observed
+ * on the overlay root: a closed shadow retargets those events to the host
+ * before the window sees them. Register this before `bindPageInput`, which
+ * stops page pointer events and would hide them from a later window listener.
+ */
+export const bindShiftPreview = (
+  scope: Scope,
+  host: Element,
+  root: EventTarget,
+  handlers: ShiftPreviewHandlers,
+  win: Window = window
+): void => {
+  let lastPointer: Point | null = null;
+  let pointerOverChrome = false;
+
+  const remember = (event: PointerEvent, overChrome: boolean): void => {
+    lastPointer = { x: event.clientX, y: event.clientY };
+    pointerOverChrome = overChrome;
+  };
+
+  const apply = (
+    type: ShiftPreviewInput["type"],
+    shiftHeld: boolean,
+    key = "",
+    repeat = false
+  ): void => {
+    const decision = shiftPreviewDecision({
+      hasPoint: lastPointer !== null,
+      key,
+      mode: handlers.getMode(),
+      overChrome: pointerOverChrome,
+      phase: handlers.getPhase(),
+      repeat,
+      shiftHeld,
+      type,
+    });
+    if (decision === "sample" && lastPointer !== null) {
+      handlers.previewAt(lastPointer);
+      return;
+    }
+    if (decision === "clear") {
+      handlers.clear();
+    }
+  };
+
+  const onWindowPointerDown = (event: PointerEvent): void => {
+    if (event.target === host) {
+      return;
+    }
+    remember(event, false);
+  };
+
+  const onWindowPointerMove = (event: PointerEvent): void => {
+    if (event.target === host) {
+      return;
+    }
+    remember(event, false);
+    apply("pointermove", event.shiftKey);
+  };
+
+  const onRootPointerDown = (event: Event): void => {
+    if (!(event instanceof PointerEvent)) {
+      return;
+    }
+    remember(event, handlers.isChrome(event.target));
+  };
+
+  const onRootPointerMove = (event: Event): void => {
+    if (!(event instanceof PointerEvent)) {
+      return;
+    }
+    remember(event, handlers.isChrome(event.target));
+    apply("pointermove", event.shiftKey);
+  };
+
+  const onKey = (event: KeyboardEvent): void => {
+    apply(
+      event.type === "keyup" ? "keyup" : "keydown",
+      event.shiftKey,
+      event.key,
+      event.repeat
+    );
+  };
+
+  const onBlur = (): void => {
+    apply("blur", false);
+  };
+
+  scope.defer(
+    () => {
+      win.removeEventListener("pointerdown", onWindowPointerDown, true);
+      win.removeEventListener("pointermove", onWindowPointerMove, true);
+      root.removeEventListener("pointerdown", onRootPointerDown, true);
+      root.removeEventListener("pointermove", onRootPointerMove, true);
+      win.removeEventListener("keydown", onKey, true);
+      win.removeEventListener("keyup", onKey, true);
+      win.removeEventListener("blur", onBlur);
+    },
+    { label: "shift preview" }
+  );
+
+  win.addEventListener("pointerdown", onWindowPointerDown, { capture: true });
+  win.addEventListener("pointermove", onWindowPointerMove, { capture: true });
+  root.addEventListener("pointerdown", onRootPointerDown, { capture: true });
+  root.addEventListener("pointermove", onRootPointerMove, { capture: true });
+  win.addEventListener("keydown", onKey, { capture: true });
+  win.addEventListener("keyup", onKey, { capture: true });
+  win.addEventListener("blur", onBlur);
 };

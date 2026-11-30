@@ -1,0 +1,179 @@
+// @vitest-environment happy-dom
+
+import { render } from "solid-js/web";
+import { describe, expect, it, onTestFinished } from "vitest";
+
+import { viewportRect } from "../../src/core/coords";
+import { Picker } from "../../src/ui/overlay/picker";
+import { createOverlayModel } from "../../src/ui/state/overlay-model";
+
+const CONTEXT = {
+  viewport: { width: 1000, height: 800 },
+  scroll: { x: 0, y: 0 },
+} as const;
+
+const mount = (): HTMLElement => {
+  const container = document.createElement("div");
+  document.body.append(container);
+  onTestFinished(() => {
+    container.remove();
+  });
+  return container;
+};
+
+const selectionBox = (root: ParentNode): HTMLElement => {
+  const element = root.querySelector<HTMLElement>('[data-tone="locked"]');
+  if (element === null) {
+    throw new Error("locked selection is missing");
+  }
+  return element;
+};
+
+const handle = (root: ParentNode, name: string): HTMLElement => {
+  const element = root.querySelector<HTMLElement>(`[data-handle="${name}"]`);
+  if (element === null) {
+    throw new Error(`handle ${name} is missing`);
+  }
+  return element;
+};
+
+describe("picker shift-hover preview", () => {
+  it("animates the frame to the grown union and leaves the handles on the committed box", () => {
+    const model = createOverlayModel();
+    const element = document.createElement("div");
+    model.selectElement(element, viewportRect(10, 20, 100, 40), CONTEXT);
+
+    const container = mount();
+    const dispose = render(() => <Picker model={model} />, container);
+    onTestFinished(dispose);
+
+    const box = selectionBox(container);
+    expect(box.style.width).toBe("100px");
+    expect(box.dataset.grow).toBeUndefined();
+    expect(handle(container, "se").style.left).toBe("110px");
+
+    model.previewMember(viewportRect(200, 30, 50, 20));
+
+    expect({
+      left: box.style.left,
+      top: box.style.top,
+      width: box.style.width,
+      height: box.style.height,
+      grow: box.dataset.grow,
+      handleLeft: handle(container, "se").style.left,
+      handleTop: handle(container, "se").style.top,
+    }).toStrictEqual({
+      left: "10px",
+      top: "20px",
+      width: "240px",
+      height: "40px",
+      grow: "true",
+      handleLeft: "110px",
+      handleTop: "60px",
+    });
+
+    model.previewMember(null);
+
+    expect({
+      width: box.style.width,
+      grow: box.dataset.grow,
+      handleLeft: handle(container, "se").style.left,
+    }).toStrictEqual({
+      width: "100px",
+      grow: undefined,
+      handleLeft: "110px",
+    });
+  });
+
+  it("pins the count chip to the committed box while the frame is grown", () => {
+    const model = createOverlayModel();
+    const first = document.createElement("div");
+    const second = document.createElement("span");
+    model.selectElement(first, viewportRect(10, 20, 100, 40), CONTEXT);
+    model.addMember(second, viewportRect(200, 30, 50, 20));
+
+    const container = mount();
+    const dispose = render(() => <Picker model={model} />, container);
+    onTestFinished(dispose);
+
+    model.previewMember(viewportRect(300, 20, 40, 40));
+
+    const box = selectionBox(container);
+    const chip = container.querySelector<HTMLElement>(".v2-selection__count");
+    if (chip === null) {
+      throw new Error("count chip is missing");
+    }
+    expect({
+      width: box.style.width,
+      left: chip.style.left,
+      top: chip.style.top,
+    }).toStrictEqual({
+      width: "330px",
+      left: "10px",
+      top: "8px",
+    });
+
+    model.previewMember(null);
+
+    expect({
+      width: box.style.width,
+      left: chip.style.left,
+      top: chip.style.top,
+    }).toStrictEqual({
+      width: "240px",
+      left: "10px",
+      top: "8px",
+    });
+  });
+
+  it("moves handles and the count chip when the committed rect changes", () => {
+    const model = createOverlayModel();
+    const first = document.createElement("div");
+    const second = document.createElement("span");
+    model.selectElement(first, viewportRect(10, 20, 100, 40), CONTEXT);
+    model.addMember(second, viewportRect(200, 30, 50, 20));
+
+    const container = mount();
+    const dispose = render(() => <Picker model={model} />, container);
+    onTestFinished(dispose);
+
+    expect({
+      left: handle(container, "se").style.left,
+      top: handle(container, "se").style.top,
+    }).toStrictEqual({ left: "250px", top: "60px" });
+
+    model.applyInset(8);
+
+    const chip = container.querySelector<HTMLElement>(".v2-selection__count");
+    if (chip === null) {
+      throw new Error("count chip is missing");
+    }
+    expect({
+      width: selectionBox(container).style.width,
+      handleLeft: handle(container, "se").style.left,
+      handleTop: handle(container, "se").style.top,
+      chipLeft: chip.style.left,
+      chipTop: chip.style.top,
+    }).toStrictEqual({
+      width: "256px",
+      handleLeft: "258px",
+      handleTop: "68px",
+      chipLeft: "8px",
+      chipTop: "8px",
+    });
+
+    model.previewMember(viewportRect(300, 20, 40, 40));
+
+    expect({
+      width: selectionBox(container).style.width,
+      handleLeft: handle(container, "se").style.left,
+      handleTop: handle(container, "se").style.top,
+      chipLeft: chip.style.left,
+    }).toStrictEqual({
+      width: "346px",
+      handleLeft: "258px",
+      handleTop: "68px",
+      chipLeft: "8px",
+    });
+  });
+});

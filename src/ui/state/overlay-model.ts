@@ -141,6 +141,7 @@ interface OverlayState {
   baseRect: ViewportRect | null;
   hoverRect: ViewportRect | null;
   hoverTarget: Element | null;
+  memberPreview: ViewportRect | null;
   viewport: Size;
   scroll: Point;
   resized: boolean;
@@ -161,6 +162,7 @@ export interface OverlayModel {
   readonly phase: () => OverlayPhase;
   readonly mode: () => OverlayCaptureMode;
   readonly rect: () => ViewportRect | null;
+  readonly frameRect: () => ViewportRect | null;
   readonly baseRect: () => ViewportRect | null;
   readonly hoverRect: () => ViewportRect | null;
   readonly hoverTarget: () => Element | null;
@@ -205,6 +207,7 @@ export interface OverlayModel {
     context?: OverlayContextUpdate
   ) => boolean;
   readonly addMember: (element: Element, rect?: ViewportRect) => boolean;
+  readonly previewMember: (rect: ViewportRect | null) => boolean;
   readonly applyInset: (insetPx: InsetPx) => boolean;
   readonly setFormat: (format: ImageFormat) => boolean;
   readonly beginResize: (
@@ -243,6 +246,12 @@ const unionOrExtra = (
   extra: ViewportRect
 ): ViewportRect => (current === null ? extra : union([current, extra]));
 
+const rectsEqual = (left: ViewportRect, right: ViewportRect): boolean =>
+  left.x === right.x &&
+  left.y === right.y &&
+  left.width === right.width &&
+  left.height === right.height;
+
 const defaultRecoverable = (failure: Failure): boolean => {
   const recovery = recoveryFor(failure);
   return recovery === "save-png" || recovery === "copy-and-save";
@@ -258,6 +267,7 @@ export const createOverlayModel = (
     baseRect: null,
     hoverRect: null,
     hoverTarget: null,
+    memberPreview: null,
     viewport: { width: 0, height: 0 },
     scroll: { x: 0, y: 0 },
     resized: false,
@@ -302,17 +312,42 @@ export const createOverlayModel = (
     options.onInsetChange?.(next);
   };
 
+  const paintRect = (base: ViewportRect): ViewportRect => {
+    if (state.mode !== "element" || state.insetPx === 0) {
+      // Outset is a picker control. Freestyle, visible, and full-page toolbars
+      // do not expose it, so a remembered value never crops those captures.
+      return base;
+    }
+    return outset(base, state.insetPx, state.viewport, MIN_SELECTION_PX);
+  };
+
   const selectionRect = (): ViewportRect | null => {
+    const base = state.baseRect;
+    return base === null ? null : paintRect(base);
+  };
+
+  const clearMemberPreview = (): void => {
+    if (state.memberPreview !== null) {
+      setState("memberPreview", null);
+    }
+  };
+
+  // Shift-hover paints the union the box would grow to. Capture, resize, and
+  // the toolbar keep reading the committed selection.
+  const frameRect = (): ViewportRect | null => {
     const base = state.baseRect;
     if (base === null) {
       return null;
     }
-    if (state.mode !== "element" || state.insetPx === 0) {
-      return base;
+    const extra = state.memberPreview;
+    if (
+      extra === null ||
+      state.phase !== "locked" ||
+      state.mode !== "element"
+    ) {
+      return paintRect(base);
     }
-    // Outset is a picker control. Freestyle, visible, and full-page toolbars do
-    // not expose it, so a remembered value never crops those captures.
-    return outset(base, state.insetPx, state.viewport, MIN_SELECTION_PX);
+    return paintRect(union([base, extra]));
   };
 
   const buildJob = (scroll: Point): OverlayJob | null => {
@@ -360,6 +395,7 @@ export const createOverlayModel = (
         baseRect: rect,
         hoverRect: null,
         hoverTarget: null,
+        memberPreview: null,
         resized: false,
         resize: null,
       });
@@ -433,6 +469,7 @@ export const createOverlayModel = (
         baseRect: rect,
         hoverRect: null,
         hoverTarget: null,
+        memberPreview: null,
         resized: false,
         resize: null,
       });
@@ -459,7 +496,12 @@ export const createOverlayModel = (
 
     batch(() => {
       applyContext(context);
-      setState({ mode: "freestyle", resized: false, resize: null });
+      setState({
+        mode: "freestyle",
+        memberPreview: null,
+        resized: false,
+        resize: null,
+      });
       setState("phase", "locked");
     });
     return true;
@@ -491,6 +533,7 @@ export const createOverlayModel = (
       return false;
     }
     if (picks.has(element)) {
+      clearMemberPreview();
       return true;
     }
 
@@ -498,10 +541,31 @@ export const createOverlayModel = (
       picks.add(element);
       setPicksVersion((version) => version + 1);
       setState("mode", "element");
+      clearMemberPreview();
       if (rect !== undefined) {
         setState("baseRect", unionOrExtra(state.baseRect, rect));
       }
     });
+    return true;
+  };
+
+  const previewMember = (rect: ViewportRect | null): boolean => {
+    if (
+      state.phase !== "locked" ||
+      state.mode !== "element" ||
+      state.baseRect === null
+    ) {
+      clearMemberPreview();
+      return false;
+    }
+    if (rect === null) {
+      clearMemberPreview();
+      return true;
+    }
+    if (state.memberPreview !== null && rectsEqual(state.memberPreview, rect)) {
+      return true;
+    }
+    setState("memberPreview", rect);
     return true;
   };
 
@@ -535,6 +599,7 @@ export const createOverlayModel = (
 
     batch(() => {
       applyContext(context);
+      clearMemberPreview();
       const current = selectionRect();
       if (current === null) {
         return;
@@ -610,6 +675,7 @@ export const createOverlayModel = (
       if (job === null) {
         return;
       }
+      clearMemberPreview();
       setState({
         lastJob: job,
         action,
@@ -745,6 +811,7 @@ export const createOverlayModel = (
         baseRect: null,
         hoverRect: null,
         hoverTarget: null,
+        memberPreview: null,
         lastJob: null,
         action: null,
         progress: null,
@@ -779,6 +846,7 @@ export const createOverlayModel = (
         baseRect: null,
         hoverRect: null,
         hoverTarget: null,
+        memberPreview: null,
         resized: false,
         lastJob: null,
         action: null,
@@ -828,6 +896,7 @@ export const createOverlayModel = (
     phase: () => state.phase,
     mode: () => state.mode,
     rect: selectionRect,
+    frameRect,
     baseRect: () => state.baseRect,
     hoverRect: () => state.hoverRect,
     hoverTarget: () => state.hoverTarget,
@@ -865,6 +934,7 @@ export const createOverlayModel = (
     selectElement,
     selectFreestyle,
     addMember,
+    previewMember,
     applyInset,
     setFormat,
     beginResize,

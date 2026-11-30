@@ -28,7 +28,7 @@ import { Scope } from "../src/core/scope";
 import { servePageOps } from "../src/page/agent";
 import type { PageAgent, SaveViaAnchorRequest } from "../src/page/agent";
 import { createChromeVisibility } from "../src/page/chrome-visibility";
-import { bindPageInput } from "../src/page/input";
+import { bindPageInput, bindShiftPreview } from "../src/page/input";
 import type { PageInputHandlers } from "../src/page/input";
 import {
   meetsMinimumSelection,
@@ -238,6 +238,11 @@ const rectForTarget = (target: Element): ViewportRect | null => {
   }
   return viewportRect(rect.x, rect.y, rect.width, rect.height);
 };
+
+const isOverlayChrome = (target: EventTarget | null): boolean =>
+  target instanceof Element &&
+  (target.closest(".v2-handle") !== null ||
+    target.closest(".v2-toolbar") !== null);
 
 const pickAt = (
   x: number,
@@ -974,6 +979,24 @@ const boot = (): OverlayHello => {
     },
   };
 
+  bindShiftPreview(
+    overlayScope,
+    mounted.host,
+    mounted.rootEl,
+    {
+      clear: () => {
+        model.previewMember(null);
+      },
+      getMode: () => model.mode(),
+      getPhase: () => model.phase(),
+      isChrome: isOverlayChrome,
+      previewAt: (point) => {
+        const pick = pickAt(point.x, point.y, mounted.host);
+        model.previewMember(pick === null ? null : pick.rect);
+      },
+    },
+    window
+  );
   bindPageInput(overlayScope, mounted.host, handlers, window);
 
   // A locked selection paints a scrim, so page pointer events are retargeted
@@ -998,6 +1021,7 @@ const boot = (): OverlayHello => {
     event.stopPropagation();
     model.addMember(pick.target, pick.rect);
   };
+
   mounted.rootEl.addEventListener("pointerdown", onShiftAdd, true);
   overlayScope.defer(
     () => {

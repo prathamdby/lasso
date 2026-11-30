@@ -903,4 +903,158 @@ describe("overlay phase machine", () => {
       mode: "element",
     });
   });
+
+  it("previews a shift-hover union without changing the capture", () => {
+    const model = createOverlayModel();
+    const first = document.createElement("div");
+    const second = document.createElement("span");
+    model.selectElement(first, viewportRect(10, 10, 100, 80), CONTEXT);
+    model.applyInset(8);
+
+    const previewed = model.previewMember(viewportRect(180, 40, 40, 20));
+    const committed = { x: 2, y: 2, width: 116, height: 96 };
+    const grown = { x: 2, y: 2, width: 226, height: 96 };
+
+    expect({
+      previewed,
+      rect: model.rect(),
+      frame: model.frameRect(),
+      job: model.job(),
+    }).toStrictEqual({
+      previewed: true,
+      rect: committed,
+      frame: grown,
+      job: {
+        mode: "element",
+        skipCrop: false,
+        rect: committed,
+      },
+    });
+
+    const inside = model.previewMember(viewportRect(20, 20, 10, 10));
+    expect({ inside, frame: model.frameRect() }).toStrictEqual({
+      inside: true,
+      frame: committed,
+    });
+
+    model.previewMember(viewportRect(180, 40, 40, 20));
+    const added = model.addMember(second, viewportRect(180, 40, 40, 20));
+    expect({
+      added,
+      rect: model.rect(),
+      frame: model.frameRect(),
+    }).toStrictEqual({
+      added: true,
+      rect: grown,
+      frame: grown,
+    });
+  });
+
+  it("drops the shift-hover preview when the selection is no longer an element pick", () => {
+    const idle = createOverlayModel();
+    const rejected = idle.previewMember(viewportRect(1, 1, 20, 20));
+
+    const freestyle = createOverlayModel();
+    freestyle.selectFreestyle(viewportRect(4, 4, 40, 40), CONTEXT);
+    const freestylePreview = freestyle.previewMember(
+      viewportRect(80, 80, 20, 20)
+    );
+
+    const resizing = createOverlayModel();
+    const element = document.createElement("div");
+    resizing.selectElement(element, viewportRect(10, 10, 100, 80), CONTEXT);
+    resizing.previewMember(viewportRect(180, 40, 40, 20));
+    const started = resizing.beginResize("se");
+
+    expect({
+      rejected,
+      idleFrame: idle.frameRect(),
+      freestylePreview,
+      freestyleFrame: freestyle.frameRect(),
+      started,
+      resizeFrame: resizing.frameRect(),
+      resizeRect: resizing.rect(),
+    }).toStrictEqual({
+      rejected: false,
+      idleFrame: null,
+      freestylePreview: false,
+      freestyleFrame: { x: 4, y: 4, width: 40, height: 40 },
+      started: true,
+      resizeFrame: { x: 10, y: 10, width: 100, height: 80 },
+      resizeRect: { x: 10, y: 10, width: 100, height: 80 },
+    });
+  });
+
+  it("replaces the shift-hover preview instead of keeping the previous hover", () => {
+    const model = createOverlayModel();
+    const element = document.createElement("div");
+    const base = { x: 10, y: 10, width: 100, height: 80 };
+    model.selectElement(element, viewportRect(10, 10, 100, 80), CONTEXT);
+
+    model.previewMember(viewportRect(200, 10, 40, 40));
+    expect(model.frameRect()).toStrictEqual({
+      x: 10,
+      y: 10,
+      width: 230,
+      height: 80,
+    });
+
+    model.previewMember(viewportRect(10, 200, 40, 40));
+    expect(model.frameRect()).toStrictEqual({
+      x: 10,
+      y: 10,
+      width: 100,
+      height: 230,
+    });
+
+    model.previewMember(null);
+    expect(model.frameRect()).toStrictEqual(base);
+
+    model.previewMember(viewportRect(200, 10, 40, 40));
+    const duplicate = model.addMember(element, viewportRect(400, 10, 20, 20));
+    expect({
+      duplicate,
+      rect: model.rect(),
+      frame: model.frameRect(),
+    }).toStrictEqual({
+      duplicate: true,
+      rect: base,
+      frame: base,
+    });
+  });
+
+  it("captures the committed rect and clears a preview on dismiss", () => {
+    const model = createOverlayModel();
+    const element = document.createElement("div");
+    model.selectElement(element, viewportRect(10, 10, 100, 80), CONTEXT);
+    model.previewMember(viewportRect(120, 10, 40, 20));
+    const started = model.beginCapture("copy");
+    const committed = { x: 10, y: 10, width: 100, height: 80 };
+
+    expect({
+      started,
+      rect: model.rect(),
+      frame: model.frameRect(),
+      job: model.job(),
+    }).toStrictEqual({
+      started: true,
+      rect: committed,
+      frame: committed,
+      job: {
+        mode: "element",
+        skipCrop: false,
+        rect: committed,
+      },
+    });
+
+    const other = createOverlayModel();
+    const second = document.createElement("span");
+    other.selectElement(second, viewportRect(10, 10, 100, 80), CONTEXT);
+    other.previewMember(viewportRect(200, 10, 40, 40));
+    const dismissed = other.dismiss();
+    expect({ dismissed, frame: other.frameRect() }).toStrictEqual({
+      dismissed: true,
+      frame: null,
+    });
+  });
 });

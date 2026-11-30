@@ -2,10 +2,12 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { viewportRect } from "../../src/core/coords";
 import type { KeyIntent, OverlayPhase } from "../../src/core/modifiers";
 import { Scope } from "../../src/core/scope";
 import type { PageInputHandlers } from "../../src/page/input";
-import { bindPageInput } from "../../src/page/input";
+import { bindPageInput, bindShiftPreview } from "../../src/page/input";
+import { createOverlayModel } from "../../src/ui/state/overlay-model";
 
 interface Harness {
   readonly cancels: PointerEvent[];
@@ -374,5 +376,167 @@ describe("page/input", () => {
       touch: false,
       wheel: false,
     });
+  });
+});
+
+const PREVIEW_CONTEXT = {
+  viewport: { width: 1000, height: 800 },
+  scroll: { x: 0, y: 0 },
+} as const;
+
+const isPreviewChrome = (target: EventTarget | null): boolean =>
+  target instanceof Element &&
+  (target.closest(".v2-handle") !== null ||
+    target.closest(".v2-toolbar") !== null);
+
+const ignoreInput = (): void => undefined;
+
+const mountShiftPreview = (): {
+  readonly arm: () => void;
+  readonly committed: { x: number; y: number; width: number; height: number };
+  readonly grown: { x: number; y: number; width: number; height: number };
+  readonly handle: HTMLButtonElement;
+  readonly model: ReturnType<typeof createOverlayModel>;
+  readonly page: HTMLElement;
+  readonly scope: Scope;
+} => {
+  const host = document.createElement("div");
+  const root = host.attachShadow({ mode: "closed" });
+  const handle = document.createElement("button");
+  handle.className = "v2-handle";
+  root.append(handle);
+  const page = document.createElement("main");
+  document.body.append(host, page);
+
+  const model = createOverlayModel();
+  const element = document.createElement("div");
+  model.selectElement(element, viewportRect(10, 10, 100, 80), PREVIEW_CONTEXT);
+  const scope = new Scope();
+  activeScope = scope;
+  bindShiftPreview(scope, host, root, {
+    clear: () => {
+      model.previewMember(null);
+    },
+    getMode: () => model.mode(),
+    getPhase: () => model.phase(),
+    isChrome: isPreviewChrome,
+    previewAt: (point) => {
+      model.previewMember(viewportRect(point.x, point.y, 40, 40));
+    },
+  });
+  bindPageInput(scope, host, {
+    getPhase: () => "locked",
+    onKeyIntent: ignoreInput,
+    onPointerDown: ignoreInput,
+    onPointerMove: ignoreInput,
+  });
+
+  return {
+    arm: () => {
+      model.previewMember(viewportRect(200, 10, 40, 40));
+    },
+    committed: { x: 10, y: 10, width: 100, height: 80 },
+    grown: { x: 10, y: 10, width: 230, height: 80 },
+    handle,
+    model,
+    page,
+    scope,
+  };
+};
+
+const movePointer = (
+  target: Element,
+  shiftKey: boolean,
+  clientX = 300
+): void => {
+  target.dispatchEvent(
+    new PointerEvent("pointermove", {
+      bubbles: true,
+      clientX,
+      clientY: 10,
+      shiftKey,
+    })
+  );
+};
+
+describe("shift-hover preview", () => {
+  afterEach(async () => {
+    await activeScope?.close();
+    activeScope = undefined;
+    document.body.innerHTML = "";
+  });
+
+  it("clears the preview on keyup, blur, chrome, and a move without Shift", () => {
+    const { arm, committed, handle, model, page } = mountShiftPreview();
+
+    arm();
+    window.dispatchEvent(
+      new KeyboardEvent("keyup", { bubbles: true, key: "Shift" })
+    );
+    expect(model.frameRect()).toStrictEqual(committed);
+
+    arm();
+    window.dispatchEvent(new Event("blur"));
+    expect(model.frameRect()).toStrictEqual(committed);
+
+    arm();
+    movePointer(page, false);
+    expect(model.frameRect()).toStrictEqual(committed);
+
+    arm();
+    movePointer(handle, true);
+    expect(model.frameRect()).toStrictEqual(committed);
+  });
+
+  it("previews from a page move or Shift keydown and skips chrome and repeats", () => {
+    const { arm, committed, handle, model, page } = mountShiftPreview();
+    const sampled = { x: 10, y: 10, width: 330, height: 80 };
+
+    movePointer(page, true);
+    expect(model.frameRect()).toStrictEqual(sampled);
+
+    movePointer(handle, false);
+    arm();
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        key: "Shift",
+        shiftKey: true,
+      })
+    );
+    expect(model.frameRect()).toStrictEqual(committed);
+
+    movePointer(page, false);
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        key: "Shift",
+        repeat: true,
+        shiftKey: true,
+      })
+    );
+    expect(model.frameRect()).toStrictEqual(committed);
+
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        key: "Shift",
+        shiftKey: true,
+      })
+    );
+    expect(model.frameRect()).toStrictEqual(sampled);
+  });
+
+  it("stops clearing the preview after the scope closes", async () => {
+    const { arm, grown, model, scope } = mountShiftPreview();
+    await scope.close();
+    activeScope = undefined;
+
+    arm();
+    expect(model.frameRect()).toStrictEqual(grown);
+    window.dispatchEvent(
+      new KeyboardEvent("keyup", { bubbles: true, key: "Shift" })
+    );
+    expect(model.frameRect()).toStrictEqual(grown);
   });
 });
