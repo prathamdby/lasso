@@ -984,4 +984,77 @@ describe("overlay phase machine", () => {
       resizeRect: { x: 10, y: 10, width: 100, height: 80 },
     });
   });
+
+  it("replaces the shift-hover preview instead of keeping the previous hover", () => {
+    const model = createOverlayModel();
+    const element = document.createElement("div");
+    const base = { x: 10, y: 10, width: 100, height: 80 };
+    model.selectElement(element, viewportRect(10, 10, 100, 80), CONTEXT);
+
+    model.previewMember(viewportRect(200, 10, 40, 40));
+    expect(model.frameRect()).toStrictEqual({
+      x: 10,
+      y: 10,
+      width: 230,
+      height: 80,
+    });
+
+    model.previewMember(viewportRect(10, 200, 40, 40));
+    expect(model.frameRect()).toStrictEqual({
+      x: 10,
+      y: 10,
+      width: 100,
+      height: 230,
+    });
+
+    model.previewMember(null);
+    expect(model.frameRect()).toStrictEqual(base);
+
+    model.previewMember(viewportRect(200, 10, 40, 40));
+    const duplicate = model.addMember(element, viewportRect(400, 10, 20, 20));
+    expect({
+      duplicate,
+      rect: model.rect(),
+      frame: model.frameRect(),
+    }).toStrictEqual({
+      duplicate: true,
+      rect: base,
+      frame: base,
+    });
+  });
+
+  it("captures the committed rect and clears a preview on dismiss", () => {
+    const model = createOverlayModel();
+    const element = document.createElement("div");
+    model.selectElement(element, viewportRect(10, 10, 100, 80), CONTEXT);
+    model.previewMember(viewportRect(120, 10, 40, 20));
+    const started = model.beginCapture("copy");
+    const committed = { x: 10, y: 10, width: 100, height: 80 };
+
+    expect({
+      started,
+      rect: model.rect(),
+      frame: model.frameRect(),
+      job: model.job(),
+    }).toStrictEqual({
+      started: true,
+      rect: committed,
+      frame: committed,
+      job: {
+        mode: "element",
+        skipCrop: false,
+        rect: committed,
+      },
+    });
+
+    const other = createOverlayModel();
+    const second = document.createElement("span");
+    other.selectElement(second, viewportRect(10, 10, 100, 80), CONTEXT);
+    other.previewMember(viewportRect(200, 10, 40, 40));
+    const dismissed = other.dismiss();
+    expect({ dismissed, frame: other.frameRect() }).toStrictEqual({
+      dismissed: true,
+      frame: null,
+    });
+  });
 });

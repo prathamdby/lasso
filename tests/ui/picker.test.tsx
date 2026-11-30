@@ -84,4 +84,96 @@ describe("picker shift-hover preview", () => {
       handleLeft: "110px",
     });
   });
+
+  it("pins the count chip to the committed box while the frame is grown", () => {
+    const model = createOverlayModel();
+    const first = document.createElement("div");
+    const second = document.createElement("span");
+    model.selectElement(first, viewportRect(10, 20, 100, 40), CONTEXT);
+    model.addMember(second, viewportRect(200, 30, 50, 20));
+
+    const container = mount();
+    const dispose = render(() => <Picker model={model} />, container);
+    onTestFinished(dispose);
+
+    model.previewMember(viewportRect(300, 20, 40, 40));
+
+    const box = selectionBox(container);
+    const chip = container.querySelector<HTMLElement>(".v2-selection__count");
+    if (chip === null) {
+      throw new Error("count chip is missing");
+    }
+    expect({
+      width: box.style.width,
+      left: chip.style.left,
+      top: chip.style.top,
+    }).toStrictEqual({
+      width: "330px",
+      left: "10px",
+      top: "8px",
+    });
+
+    model.previewMember(null);
+
+    expect({
+      width: box.style.width,
+      left: chip.style.left,
+      top: chip.style.top,
+    }).toStrictEqual({
+      width: "240px",
+      left: "10px",
+      top: "8px",
+    });
+  });
+
+  it("moves handles and the count chip when the committed rect changes", () => {
+    const model = createOverlayModel();
+    const first = document.createElement("div");
+    const second = document.createElement("span");
+    model.selectElement(first, viewportRect(10, 20, 100, 40), CONTEXT);
+    model.addMember(second, viewportRect(200, 30, 50, 20));
+
+    const container = mount();
+    const dispose = render(() => <Picker model={model} />, container);
+    onTestFinished(dispose);
+
+    expect({
+      left: handle(container, "se").style.left,
+      top: handle(container, "se").style.top,
+    }).toStrictEqual({ left: "250px", top: "60px" });
+
+    model.applyInset(8);
+
+    const chip = container.querySelector<HTMLElement>(".v2-selection__count");
+    if (chip === null) {
+      throw new Error("count chip is missing");
+    }
+    expect({
+      width: selectionBox(container).style.width,
+      handleLeft: handle(container, "se").style.left,
+      handleTop: handle(container, "se").style.top,
+      chipLeft: chip.style.left,
+      chipTop: chip.style.top,
+    }).toStrictEqual({
+      width: "256px",
+      handleLeft: "258px",
+      handleTop: "68px",
+      chipLeft: "8px",
+      chipTop: "8px",
+    });
+
+    model.previewMember(viewportRect(300, 20, 40, 40));
+
+    expect({
+      width: selectionBox(container).style.width,
+      handleLeft: handle(container, "se").style.left,
+      handleTop: handle(container, "se").style.top,
+      chipLeft: chip.style.left,
+    }).toStrictEqual({
+      width: "346px",
+      handleLeft: "258px",
+      handleTop: "68px",
+      chipLeft: "8px",
+    });
+  });
 });

@@ -185,7 +185,7 @@ export const Picker = (props: PickerProps) => {
 
       <Show when={isLocked() ? props.model.frameRect() : null}>
         {(rect) => {
-          const committed = props.model.rect() ?? rect();
+          const committed = () => props.model.rect() ?? rect();
           return (
             <>
               <Show when={props.model.pickCount() > 1}>
@@ -197,8 +197,8 @@ export const Picker = (props: PickerProps) => {
               </Show>
 
               <Selection
-                anchor={committed}
-                grow={rectsDiffer(committed, rect())}
+                anchor={committed()}
+                grow={rectsDiffer(committed(), rect())}
                 live={props.model.phase() === "resizing"}
                 onHandlePointerDown={handlePointerDown}
                 onHandlePointerMove={handlePointerMove}
@@ -211,11 +211,11 @@ export const Picker = (props: PickerProps) => {
                 <span
                   class="v2-selection__count"
                   style={{
-                    left: `${Math.max(EDGE_MARGIN_PX, committed.x)}px`,
+                    left: `${Math.max(EDGE_MARGIN_PX, committed().x)}px`,
                     position: "fixed",
                     top: `${Math.max(
                       EDGE_MARGIN_PX,
-                      committed.y - MEMBER_GAP_PX - COUNT_CHIP_HEIGHT_PX
+                      committed().y - MEMBER_GAP_PX - COUNT_CHIP_HEIGHT_PX
                     )}px`,
                   }}
                 >
