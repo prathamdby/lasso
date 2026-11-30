@@ -1,0 +1,82 @@
+/*
+ * Lasso v2 design tokens, generated once from Doop "Redesign v2" and committed
+ * verbatim. Token names and values are not edited by hand; recipes use them.
+ *
+ * Selector: :host (closed shadow root) and :root (popup) so both contexts get
+ * the same values from a single sheet.
+ */
+
+:host,
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --v2-ground: oklch(0.155 0.008 264);
+  --v2-inset: oklch(0.178 0.009 264);
+  --v2-surface: oklch(0.205 0.01 266);
+  --v2-hover: oklch(0.245 0.011 268);
+  --v2-hover-2: oklch(0.285 0.012 270);
+  --v2-field: oklch(0.26 0.011 268);
+
+  /* Lines */
+  --v2-line: oklch(0.3 0.01 262);
+  --v2-line-strong: oklch(0.36 0.011 264);
+
+  /* Ink */
+  --v2-ink: oklch(0.955 0.004 250);
+  --v2-ink-2: oklch(0.76 0.012 258);
+  --v2-ink-3: oklch(0.62 0.014 262);
+
+  /* Signal */
+  --v2-accent: oklch(0.74 0.09 258);
+  --v2-accent-tint: oklch(0.74 0.09 258 / 0.14);
+  --v2-green: oklch(0.78 0.13 158);
+  --v2-red: oklch(0.72 0.14 22);
+  --v2-red-tint: oklch(0.72 0.14 22 / 0.16);
+
+  /* Edges and fills */
+  --v2-edge: oklch(1 0 0 / 0.07);
+  --v2-edge-raised: oklch(1 0 0 / 0.1);
+  --v2-fill-quiet: oklch(1 0 0 / 0.05);
+  --v2-shade: oklch(0.1 0.01 264 / 0.55);
+  --v2-guide: oklch(0.975 0.004 250);
+  --v2-scrim: oklch(0.12 0.01 264 / 0.56);
+
+  /* Radii */
+  --v2-r-chip: 6px;
+  --v2-r-card: 10px;
+  --v2-r-window: 14px;
+  --v2-r-row: 20px;
+  --v2-r-group: 24px;
+  --v2-r-pill: 999px;
+
+  /* Derived radii keep the concentric rule: inner = outer - inset */
+  --v2-r-capsule-inner: calc(18px - 4px);
+
+  /* Fonts */
+  --v2-font-sans:
+    "Lasso Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --v2-font-mono:
+    "Lasso Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Type scale */
+  --v2-text-xs: 11px;
+  --v2-text-chip: 11.5px;
+  --v2-text-sm: 12px;
+  --v2-text-btn: 12.5px;
+  --v2-text-md: 13px;
+  --v2-text-lg: 15px;
+  --v2-text-xl: 24px;
+  --v2-text-2xl: 34px;
+
+  /* Shadows */
+  --v2-lift: 0 1px 2px oklch(0 0 0 / 0.3);
+  --v2-float:
+    0 0 0 1px var(--v2-shade), inset 0 0 0 1px var(--v2-edge-raised),
+    inset 0 1px 0 var(--v2-fill-quiet), 0 2px 4px -1px oklch(0 0 0 / 0.2),
+    0 8px 28px oklch(0 0 0 / 0.34);
+
+  /* Easing */
+  --v2-ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+}

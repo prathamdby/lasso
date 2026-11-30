@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lasso lazy fixture</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #f7f4ec;
+        color: #202a36;
+      }
+
+      header {
+        padding: 48px 8vw 24px;
+      }
+
+      header h1 {
+        margin: 0 0 12px;
+        font-size: 40px;
+      }
+
+      header p {
+        max-width: 760px;
+        margin: 0;
+        font-size: 17px;
+        line-height: 1.6;
+      }
+
+      .gallery {
+        display: grid;
+        gap: 40px;
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 32px 24px 64px;
+      }
+
+      figure {
+        margin: 0;
+      }
+
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 10px;
+        background: #d9d2c2;
+      }
+
+      figcaption {
+        margin-top: 8px;
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+        color: #5a6472;
+      }
+
+      .growth-lab {
+        margin: 0 24px 80px;
+        padding: 24px;
+        border: 1px solid #c9c1b0;
+        border-radius: 14px;
+        background: #fffdf7;
+      }
+
+      .growth-lab h2 {
+        margin: 0 0 8px;
+        font-size: 24px;
+      }
+
+      .growth-lab p {
+        max-width: 720px;
+        margin: 0 0 16px;
+        line-height: 1.6;
+      }
+
+      .growth-lab .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      button {
+        min-height: 32px;
+        padding: 6px 14px;
+        border: 1px solid #202a36;
+        border-radius: 8px;
+        background: #202a36;
+        color: #f7f4ec;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      button.secondary {
+        background: transparent;
+        color: #202a36;
+      }
+
+      #grow-target {
+        box-sizing: border-box;
+        height: 320px;
+        margin-top: 20px;
+        overflow: hidden;
+        border: 2px dashed #8b94a2;
+        border-radius: 10px;
+        background: repeating-linear-gradient(
+          45deg,
+          #e9e3d6 0 16px,
+          #f7f4ec 16px 32px
+        );
+      }
+
+      .grown-block {
+        box-sizing: border-box;
+        height: 120px;
+        border-bottom: 1px solid #c9c1b0;
+        padding: 16px;
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+      }
+
+      .tall-spacer {
+        height: 520px;
+      }
+
+      footer {
+        padding: 48px 8vw 96px;
+        background: #202a36;
+        color: #f7f4ec;
+      }
+
+      footer p {
+        max-width: 720px;
+        margin: 0;
+        line-height: 1.6;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Lazy images and page growth</h1>
+      <p>
+        Every image below uses <code>loading="lazy"</code>. Scroll slowly: the
+        later images should decode only as they approach the viewport. A
+        full-page capture must wait for paint and grow its coverage when the
+        document height changes.
+      </p>
+    </header>
+
+    <main class="gallery" id="gallery">
+      <figure>
+        <img
+          loading="lazy"
+          width="640"
+          height="320"
+          alt="Lazy tile 1"
+          data-index="1"
+        />
+        <figcaption>lazy tile 01</figcaption>
+      </figure>
+      <figure>
+        <img
+          loading="lazy"
+          width="640"
+          height="320"
+          alt="Lazy tile 2"
+          data-index="2"
+        />
+        <figcaption>lazy tile 02</figcaption>
+      </figure>
+      <figure>
+        <img
+          loading="lazy"
+          width="640"
+          height="320"
+          alt="Lazy tile 3"
+          data-index="3"
+        />
+        <figcaption>lazy tile 03</figcaption>
+      </figure>
+      <figure>
+        <img
+          loading="lazy"
+          width="640"
+          height="320"
+          alt="Lazy tile 4"
+          data-index="4"
+        />
+        <figcaption>lazy tile 04</figcaption>
+      </figure>
+      <figure>
+        <img
+          loading="lazy"
+          width="640"
+          height="320"
+          alt="Lazy tile 5"
+          data-index="5"
+        />
+        <figcaption>lazy tile 05</figcaption>
+      </figure>
+      <figure>
+        <img
+          loading="lazy"
+          width="640"
+          height="320"
+          alt="Lazy tile 6"
+          data-index="6"
+        />
+        <figcaption>lazy tile 06</figcaption>
+      </figure>
+      <figure>
+        <img
+          loading="lazy"
+          width="640"
+          height="320"
+          alt="Lazy tile 7"
+          data-index="7"
+        />
+        <figcaption>lazy tile 07</figcaption>
+      </figure>
+      <figure>
+        <img
+          loading="lazy"
+          width="640"
+          height="320"
+          alt="Lazy tile 8"
+          data-index="8"
+        />
+        <figcaption>lazy tile 08</figcaption>
+      </figure>
+      <figure>
+        <img
+          loading="lazy"
+          width="640"
+          height="320"
+          alt="Lazy tile 9"
+          data-index="9"
+        />
+        <figcaption>lazy tile 09</figcaption>
+      </figure>
+      <figure>
+        <img
+          loading="lazy"
+          width="640"
+          height="320"
+          alt="Lazy tile 10"
+          data-index="10"
+        />
+        <figcaption>lazy tile 10</figcaption>
+      </figure>
+      <figure>
+        <img
+          loading="lazy"
+          width="640"
+          height="320"
+          alt="Lazy tile 11"
+          data-index="11"
+        />
+        <figcaption>lazy tile 11</figcaption>
+      </figure>
+      <figure>
+        <img
+          loading="lazy"
+          width="640"
+          height="320"
+          alt="Lazy tile 12"
+          data-index="12"
+        />
+        <figcaption>lazy tile 12</figcaption>
+      </figure>
+    </main>
+
+    <div class="tall-spacer" aria-hidden="true"></div>
+
+    <section class="growth-lab">
+      <h2>Dynamic height growth</h2>
+      <p>
+        Use the controls while a capture is running. The container starts at 320
+        px and grows in 120 px blocks. A correct full-page run re-measures the
+        page bottom after every grab and only grows its coverage bound.
+      </p>
+      <div class="controls">
+        <button type="button" id="grow-once">Grow by 120 px</button>
+        <button type="button" class="secondary" id="grow-auto">
+          Auto-grow every 800 ms
+        </button>
+        <button type="button" class="secondary" id="grow-reset">Reset</button>
+      </div>
+      <div id="grow-target" aria-live="polite"></div>
+    </section>
+
+    <footer>
+      <p>
+        End of the lazy fixture. The page keeps a stable footer below the growth
+        lab so that a moving page bottom is visible in a full-page capture.
+      </p>
+    </footer>
+
+    <script>
+      (() => {
+        const PALETTE = [
+          ["#1f4e5f", "#f5d742"],
+          ["#5b2a86", "#f7f4ec"],
+          ["#8a3324", "#f5d742"],
+          ["#245c3f", "#f7f4ec"],
+          ["#3f3f8f", "#f5d742"],
+          ["#6b4f1d", "#f7f4ec"],
+        ];
+
+        const images = document.querySelectorAll("img[data-index]");
+
+        for (const image of images) {
+          const index = Number(image.dataset.index || "1");
+          const pair = PALETTE[index % PALETTE.length] || PALETTE[0];
+          const background = pair[0];
+          const foreground = pair[1];
+          const label = String(index).padStart(2, "0");
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320"><rect width="640" height="320" fill="${background}"/><g fill="${foreground}" font-family="monospace" font-size="96" text-anchor="middle"><text x="320" y="184">${label}</text></g><g stroke="${foreground}" stroke-width="4" opacity="0.55"><path d="M0 0 L640 320 M640 0 L0 320"/></g></svg>`;
+          image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+        }
+
+        const target = document.getElementById("grow-target");
+        const growOnce = document.getElementById("grow-once");
+        const growAuto = document.getElementById("grow-auto");
+        const growReset = document.getElementById("grow-reset");
+
+        if (!target || !growOnce || !growAuto || !growReset) {
+          return;
+        }
+
+        let counter = 0;
+        let timer = 0;
+
+        const addBlock = () => {
+          counter += 1;
+          const block = document.createElement("div");
+          block.className = "grown-block";
+          block.textContent = `grown block ${String(counter).padStart(2, "0")}`;
+          target.append(block);
+          target.style.height = `${320 + counter * 120}px`;
+        };
+
+        const stopAuto = () => {
+          window.clearInterval(timer);
+          timer = 0;
+          growAuto.textContent = "Auto-grow every 800 ms";
+        };
+
+        growOnce.addEventListener("click", addBlock);
+
+        growAuto.addEventListener("click", () => {
+          if (timer !== 0) {
+            stopAuto();
+            return;
+          }
+
+          growAuto.textContent = "Stop auto-grow";
+          timer = window.setInterval(addBlock, 800);
+        });
+
+        growReset.addEventListener("click", () => {
+          stopAuto();
+          counter = 0;
+          target.replaceChildren();
+          target.style.height = "320px";
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,39 @@
+{
+  "name": "lasso",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox --mv3",
+    "build": "wxt build -b chrome",
+    "build:firefox": "wxt build -b firefox --mv3",
+    "build:safari": "wxt build -b safari --mv3",
+    "typecheck": "wxt prepare && tsc --noEmit",
+    "test": "vitest run --reporter=default --reporter=json --outputFile=.vitest/report.json",
+    "lint": "ultracite check",
+    "fix": "ultracite fix",
+    "check:bundle": "bun scripts/check-bundle.ts",
+    "check:tests": "bun scripts/check-tests.ts",
+    "bench:png": "bun scripts/bench-png.ts",
+    "serve:fixtures": "bun scripts/serve-fixtures.ts",
+    "verify:capture": "bun scripts/verify-capture.ts",
+    "verify": "bun run typecheck && bun run lint && bun run test && bun run check:tests && bun run build && bun run build:firefox && bun run build:safari && bun run check:bundle"
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "solid-js": "1.9.20"
+  },
+  "devDependencies": {
+    "@wxt-dev/module-solid": "1.1.4",
+    "happy-dom": "21.0.4",
+    "oxfmt": "0.79.0",
+    "oxlint": "1.95.0",
+    "postcss": "8.5.34",
+    "typescript": "5.9.3",
+    "ultracite": "8.3.1",
+    "vite-plugin-solid": "2.11.17",
+    "vitest": "4.1.12",
+    "wxt": "0.21.5"
+  }
+}

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lasso shutter fixture</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #f5d742;
+      }
+
+      html {
+        scrollbar-width: none;
+      }
+
+      html::-webkit-scrollbar {
+        display: none;
+      }
+
+      body {
+        min-height: 3000px;
+        overflow-x: hidden;
+      }
+
+      #board {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: block;
+      }
+
+      * {
+        visibility: visible !important;
+      }
+
+      lasso-overlay {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="board" aria-label="Shutter checkerboard"></canvas>
+    <script>
+      (() => {
+        const COLOR_A = "#f5d742";
+        const COLOR_B = "#3fa7d6";
+        const PAGE_HEIGHT = 3000;
+        const CELL_CSS_PX = 64;
+        const canvas = document.getElementById("board");
+
+        if (!canvas) {
+          return;
+        }
+
+        const context = canvas.getContext("2d", { alpha: false });
+
+        if (!context) {
+          return;
+        }
+
+        const isOdd = (value) => Math.abs(value % 2) === 1;
+
+        const paint = () => {
+          const dpr = window.devicePixelRatio || 1;
+          const widthCss = Math.max(1, document.documentElement.clientWidth);
+          const widthDevice = Math.max(1, Math.round(widthCss * dpr));
+          const heightDevice = Math.max(1, Math.round(PAGE_HEIGHT * dpr));
+          const cellDevice = Math.max(1, Math.round(CELL_CSS_PX * dpr));
+
+          canvas.width = widthDevice;
+          canvas.height = heightDevice;
+          canvas.style.width = `${widthDevice / dpr}px`;
+          canvas.style.height = `${heightDevice / dpr}px`;
+
+          context.fillStyle = COLOR_A;
+          context.fillRect(0, 0, widthDevice, heightDevice);
+          context.fillStyle = COLOR_B;
+
+          for (let row = 0; row * cellDevice < heightDevice; row += 1) {
+            const top = row * cellDevice;
+
+            for (
+              let column = 0;
+              column * cellDevice < widthDevice;
+              column += 1
+            ) {
+              if (isOdd(row + column)) {
+                context.fillRect(
+                  column * cellDevice,
+                  top,
+                  cellDevice,
+                  cellDevice
+                );
+              }
+            }
+          }
+        };
+
+        paint();
+
+        let resizeTimer = 0;
+
+        window.addEventListener("resize", () => {
+          window.clearTimeout(resizeTimer);
+          resizeTimer = window.setTimeout(paint, 80);
+        });
+      })();
+    </script>
+  </body>
+</html>

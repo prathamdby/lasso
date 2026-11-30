@@ -1,0 +1,288 @@
+{
+  "invariants": [
+    {
+      "id": "I1",
+      "summary": "Clipboard copies are always lossless PNG, whatever format is.",
+      "owners": [
+        {
+          "file": "tests/capture/delivery.test.ts",
+          "tag": "[I1]"
+        },
+        {
+          "file": "tests/core/output-plan.test.ts",
+          "tag": "[I1]"
+        }
+      ]
+    },
+    {
+      "id": "I2",
+      "summary": "JPEG output paints #ffffff under transparent pixels.",
+      "owners": [
+        {
+          "file": "tests/image/encode.test.ts",
+          "tag": "[I2]"
+        }
+      ]
+    },
+    {
+      "id": "I3",
+      "summary": "Fixed and sticky treatment follows release, hide, then pin.",
+      "owners": [
+        {
+          "file": "tests/core/geometry.test.ts",
+          "tag": "[I3]"
+        }
+      ]
+    },
+    {
+      "id": "I4",
+      "summary": "Inline styles Lasso writes are restored semantically and exactly once.",
+      "owners": [
+        {
+          "file": "tests/page/style-ledger.test.ts",
+          "tag": "[I4]"
+        },
+        {
+          "file": "tests/page/fixed-elements.test.ts",
+          "tag": "[I4]"
+        }
+      ]
+    },
+    {
+      "id": "I5",
+      "summary": "Stitch pins fixed elements after every scroll.",
+      "owners": [
+        {
+          "file": "tests/capture/stitch.test.ts",
+          "tag": "[I5]"
+        },
+        {
+          "file": "tests/capture/engines/stitch.test.ts",
+          "tag": "[I5]"
+        }
+      ]
+    },
+    {
+      "id": "I6",
+      "summary": "One-pass render chunks stay within maxChunkDevicePx and on device pixels, and every image size is validated.",
+      "owners": [
+        {
+          "file": "tests/core/geometry.test.ts",
+          "tag": "[I6]"
+        },
+        {
+          "file": "tests/capture/firefox-rect.test.ts",
+          "tag": "[I6]"
+        }
+      ]
+    },
+    {
+      "id": "I7",
+      "summary": "Overlay pixels are hidden and two animation frames pass before any hidden grab.",
+      "owners": [
+        {
+          "file": "tests/page/chrome-visibility.test.ts",
+          "tag": "[I7]"
+        }
+      ]
+    },
+    {
+      "id": "I8",
+      "summary": "Pick heuristics prefer media, skip layout shells, promote tiny inline tags, and keep the 12px and 4px minimums.",
+      "owners": [
+        {
+          "file": "tests/page/pick.test.ts",
+          "tag": "[I8]"
+        }
+      ]
+    },
+    {
+      "id": "I9",
+      "summary": "Shift click unions elements, and a manual resize clears picks and resets the inset.",
+      "owners": [
+        {
+          "file": "tests/ui/overlay-model.test.ts",
+          "tag": "[I9]"
+        },
+        {
+          "file": "tests/ui/state/overlay-model.test.ts",
+          "tag": "[I9]"
+        }
+      ]
+    },
+    {
+      "id": "I10",
+      "summary": "Eight-zone resize keeps pointer capture, the anchored edge, and the unchanged resizeRect math.",
+      "owners": [
+        {
+          "file": "tests/core/geometry.test.ts",
+          "tag": "[I10]"
+        }
+      ]
+    },
+    {
+      "id": "I11",
+      "summary": "Full page never crops unless resized, and a resized crop is relative to the scroll at capture time.",
+      "owners": [
+        {
+          "file": "tests/ui/overlay-model.test.ts",
+          "tag": "[I11]"
+        },
+        {
+          "file": "tests/ui/state/overlay-model.test.ts",
+          "tag": "[I11]"
+        }
+      ]
+    },
+    {
+      "id": "I12",
+      "summary": "Coverage only grows, stops at 500 grabs, and applies the growth allowance only to preallocated canvases.",
+      "owners": [
+        {
+          "file": "tests/core/geometry.test.ts",
+          "tag": "[I12]"
+        },
+        {
+          "file": "tests/core/coverage.test.ts",
+          "tag": "[I12]"
+        },
+        {
+          "file": "tests/core/output-plan.test.ts",
+          "tag": "[I12]"
+        }
+      ]
+    },
+    {
+      "id": "I13",
+      "summary": "Every exit path restores scroll, root scroll styles, fixed elements, and capture hiding.",
+      "owners": [
+        {
+          "file": "tests/core/scope.test.ts",
+          "tag": "[I13]"
+        }
+      ]
+    },
+    {
+      "id": "I14",
+      "summary": "Esc cancels at any point, and Copy and Save work from a locked selection including focus inside the overlay.",
+      "owners": [
+        {
+          "file": "tests/core/modifiers.test.ts",
+          "tag": "[I14]"
+        },
+        {
+          "file": "tests/page/input.test.ts",
+          "tag": "[I14]"
+        }
+      ]
+    },
+    {
+      "id": "I15",
+      "summary": "Truncation is always reported, never silent.",
+      "owners": [
+        {
+          "file": "tests/core/coverage.test.ts",
+          "tag": "[I15]"
+        },
+        {
+          "file": "tests/core/output-plan.test.ts",
+          "tag": "[I15]"
+        }
+      ]
+    },
+    {
+      "id": "I16",
+      "summary": "All 64 existing geometry tests pass, none skipped, renamed, or deleted.",
+      "owners": [
+        {
+          "file": "tests/core/geometry.test.ts",
+          "tag": "[I16]"
+        }
+      ]
+    },
+    {
+      "id": "I17",
+      "summary": "No Lasso pixel appears in any capture: hidden grabs, or rows outside the measured HUD band.",
+      "owners": [
+        {
+          "file": "tests/ui/host-sheet.test.ts",
+          "tag": "[I17]"
+        },
+        {
+          "file": "tests/page/chrome-visibility.test.ts",
+          "tag": "[I17]"
+        },
+        {
+          "file": "tests/core/coverage.test.ts",
+          "tag": "[I17]"
+        },
+        {
+          "file": "tests/capture/fullpage-40k.test.ts",
+          "tag": "[I17]"
+        }
+      ]
+    },
+    {
+      "id": "I18",
+      "summary": "Stitch coverage writes every document device row in the range exactly once, in order, with no gaps.",
+      "owners": [
+        {
+          "file": "tests/core/coverage.test.ts",
+          "tag": "[I18]"
+        }
+      ]
+    },
+    {
+      "id": "I19",
+      "summary": "Output dimensions are exact: PNG IHDR height equals rows written, and width equals the planned width.",
+      "owners": [
+        {
+          "file": "tests/image/png-stream.test.ts",
+          "tag": "[I19]"
+        },
+        {
+          "file": "tests/capture/fullpage-40k.test.ts",
+          "tag": "[I19]"
+        }
+      ]
+    },
+    {
+      "id": "I20",
+      "summary": "Output MIME, extension, and done label agree with the encoded blob's type, and parts never mix types.",
+      "owners": [
+        {
+          "file": "tests/image/encode.test.ts",
+          "tag": "[I20]"
+        },
+        {
+          "file": "tests/capture/delivery.test.ts",
+          "tag": "[I20]"
+        }
+      ]
+    },
+    {
+      "id": "I21",
+      "summary": "A stale run never touches a newer one: every page op carries its CaptureId and is dropped when stale.",
+      "owners": [
+        {
+          "file": "tests/page/agent.test.ts",
+          "tag": "[I21]"
+        },
+        {
+          "file": "tests/capture/coordinator.test.ts",
+          "tag": "[I21]"
+        }
+      ]
+    },
+    {
+      "id": "I22",
+      "summary": "Every encoded output has exactly one delivery lease, released exactly once.",
+      "owners": [
+        {
+          "file": "tests/capture/delivery.test.ts",
+          "tag": "[I22]"
+        }
+      ]
+    }
+  ]
+}

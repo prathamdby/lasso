@@ -114,6 +114,16 @@ Source: [Change the size of a picture, shape, text box, or WordArt - Microsoft S
 5. Use the active edge/corner as the source of cursor direction and transform
    math, not whichever corner happens to be visually easiest to reach.
 
+## D1 decision (Lasso v2)
+
+Lasso v2 follows the Microsoft object-editing convention, not an `Alt`-centered
+window-manager gesture: **`Ctrl` + drag centers the resize on Windows/Linux, and
+`Option` + drag centers it on macOS**. `Shift` preserves the aspect ratio, and
+`Ctrl+Shift` / `Option+Shift` combines both. `Alt` never centers on Windows or
+Linux because it opens the window menu there. The single implementation is
+[`src/core/modifiers.ts`](../src/core/modifiers.ts); every surface asks it for a
+resize intent rather than testing modifier keys itself.
+
 ## Bottom line
 
 The Windows part to copy is the interaction model: a forgiving perimeter hit

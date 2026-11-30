@@ -1,0 +1,37 @@
+/*
+ * Host sheet. Adopted first so no unstyled frame exists. The inner-context
+ * !important declarations below beat every page rule, including the host's own
+ * inline style. The hidden rule must stay after :host and use the attribute
+ * selector for higher specificity; capture hiding depends on it (I17).
+ *
+ * The declarations on :host also reset the UA styles a manual popover applies,
+ * and ::backdrop is removed entirely so it paints nothing on a hostile page
+ * (P0-11, §8.12).
+ */
+
+:host {
+  all: initial !important;
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+  z-index: 2147483647 !important;
+  pointer-events: none !important;
+  color-scheme: dark !important;
+}
+
+:host([data-lasso-hidden]) {
+  visibility: hidden !important;
+}
+
+:host::backdrop {
+  background: transparent !important;
+  display: none !important;
+  pointer-events: none !important;
+}
