@@ -379,6 +379,11 @@ export const createOverlayModel = (
       if (rect === null) {
         return true;
       }
+      // The shortcut menu is visible mode. Pointer travel toward its buttons
+      // must not enter element picking. Hover-pick starts after Pick element.
+      if (state.mode !== "element") {
+        return false;
+      }
       batch(() => {
         setState({ hoverRect: rect, hoverTarget: target });
         setState("phase", "hover");
