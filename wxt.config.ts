@@ -31,7 +31,7 @@ const chromeManifest: UserManifest = {
   name: "Lasso",
   description: "Screenshot visible area, full page, or pick element/region",
   permissions: chromePermissions,
-  minimum_chrome_version: "120",
+  minimum_chrome_version: "124",
   commands: {
     [COMMAND_NAME]: {
       description: "Open Lasso capture preview",

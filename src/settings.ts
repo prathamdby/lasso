@@ -44,6 +44,9 @@ export const migrateLegacySettings = async (): Promise<void> => {
     const legacy = await browser.storage.local.get(LEGACY_FORMAT_KEY);
     const legacyFormat: unknown = legacy[LEGACY_FORMAT_KEY];
     if (!isImageFormat(legacyFormat)) {
+      if (legacyFormat !== undefined) {
+        await browser.storage.local.remove(LEGACY_FORMAT_KEY);
+      }
       return;
     }
 

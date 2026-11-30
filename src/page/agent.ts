@@ -215,9 +215,9 @@ export const servePageOps = (
     return deps.chromeVisibility.showAfterGrab(active.id);
   };
 
-  const prepareFullPage = (
+  const prepareFullPage = async (
     op: PrepareFullPageOp
-  ): PageOpResultByKind["prepareFullPage"] => {
+  ): Promise<PageOpResultByKind["prepareFullPage"]> => {
     const active = requireActive(op);
 
     if (active.freezer !== undefined) {
@@ -233,6 +233,21 @@ export const servePageOps = (
     restoreScroll(active.scope, metrics.scrollX, metrics.scrollY, win);
     neutralizeScrollStyles(active.ledger, doc);
 
+    // Freeze at the top so fixed headers resolve to an honest document
+    // position. Pinning first at a scrolled offset hides every fixed element
+    // and marks it handled, so the later grab at the top never restores it.
+    await scrollToSettled(0, active.scope.signal, {
+      ...deps.scrollOptions,
+      win,
+    });
+
+    // A retire may have landed while the page was settling. Never pin into a
+    // scope that has already restored (I21, I5).
+    active.scope.signal.throwIfAborted();
+    if (capture !== active) {
+      throw stalePageOp(op);
+    }
+
     const freezer = createFreezer({
       doc,
       exclude: deps.host,
@@ -244,7 +259,7 @@ export const servePageOps = (
 
     return {
       hudBandDev: deps.chromeVisibility.hudBand(),
-      metrics: toPayloadMetrics(metrics),
+      metrics: toPayloadMetrics(pageMetrics(win)),
     };
   };
 

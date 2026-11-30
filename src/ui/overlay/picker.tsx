@@ -40,9 +40,10 @@ export const Picker = (props: PickerProps) => {
 
   const isLocked = (): boolean => {
     const phase = props.model.phase();
+    const mode = props.model.mode();
     return (
       (phase === "locked" || phase === "resizing") &&
-      props.model.mode() === "element" &&
+      (mode === "element" || mode === "fullpage") &&
       props.model.rect() !== null
     );
   };

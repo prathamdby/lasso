@@ -78,6 +78,8 @@ describe("settings", () => {
 
     await expect(formatSetting.getValue()).resolves.toBe("png");
     expect(setFormat).not.toHaveBeenCalled();
+    const legacy = await fakeBrowser.storage.local.get("lassoFormat");
+    expect(legacy.lassoFormat).toBeUndefined();
   });
 
   it("does nothing when legacy storage is empty", async () => {

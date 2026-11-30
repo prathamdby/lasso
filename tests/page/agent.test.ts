@@ -597,6 +597,31 @@ describe("page/agent", () => {
     ).resolves.toStrictEqual({ ended: true });
   });
 
+  it("[I13][I5] freezes fixed headers at the top when the capture starts scrolled", async () => {
+    const harness = createHarness();
+    window.scrollTo(0, 300);
+
+    const captureId = await beginCapture(harness, "capture-scrolled");
+    const prepared = await harness.link.send({
+      captureId,
+      kind: "prepareFullPage",
+    });
+
+    expect({
+      fixedPosition: harness.dom.fixed.style.getPropertyValue("position"),
+      fixedTop: harness.dom.fixed.style.getPropertyValue("top"),
+      scrollY: window.scrollY,
+    }).toStrictEqual({
+      fixedPosition: "absolute",
+      fixedTop: "20px",
+      scrollY: 0,
+    });
+    expect(prepared).toMatchObject({ metrics: { scrollY: 0 } });
+
+    await harness.link.send({ captureId, kind: "endCapture" });
+    expect(window.scrollY).toBe(300);
+  });
+
   it("[I13] aborts the active capture without closing the overlay scope", async () => {
     const harness = createHarness();
     document.documentElement.style.setProperty(
