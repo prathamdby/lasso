@@ -237,7 +237,27 @@
       height 160ms var(--v2-ease-out-strong);
   }
 
+  /* Shift-hover previews the grown union without lagging the pointer. */
+  .v2-selection[data-grow="true"] {
+    transition:
+      top 120ms var(--v2-ease-out-strong),
+      left 120ms var(--v2-ease-out-strong),
+      width 120ms var(--v2-ease-out-strong),
+      height 120ms var(--v2-ease-out-strong);
+  }
+
   .v2-selection[data-live="true"] {
+    transition: none;
+  }
+
+  /* Handles stay on the committed box while the frame eases to a preview. */
+  .v2-selection[data-anchored="true"] .v2-handle {
+    transition:
+      top 160ms var(--v2-ease-out-strong),
+      left 160ms var(--v2-ease-out-strong);
+  }
+
+  .v2-selection[data-live="true"] .v2-handle {
     transition: none;
   }
 

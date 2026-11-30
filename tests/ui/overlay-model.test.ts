@@ -903,4 +903,85 @@ describe("overlay phase machine", () => {
       mode: "element",
     });
   });
+
+  it("previews a shift-hover union without changing the capture", () => {
+    const model = createOverlayModel();
+    const first = document.createElement("div");
+    const second = document.createElement("span");
+    model.selectElement(first, viewportRect(10, 10, 100, 80), CONTEXT);
+    model.applyInset(8);
+
+    const previewed = model.previewMember(viewportRect(180, 40, 40, 20));
+    const committed = { x: 2, y: 2, width: 116, height: 96 };
+    const grown = { x: 2, y: 2, width: 226, height: 96 };
+
+    expect({
+      previewed,
+      rect: model.rect(),
+      frame: model.frameRect(),
+      job: model.job(),
+    }).toStrictEqual({
+      previewed: true,
+      rect: committed,
+      frame: grown,
+      job: {
+        mode: "element",
+        skipCrop: false,
+        rect: committed,
+      },
+    });
+
+    const inside = model.previewMember(viewportRect(20, 20, 10, 10));
+    expect({ inside, frame: model.frameRect() }).toStrictEqual({
+      inside: true,
+      frame: committed,
+    });
+
+    model.previewMember(viewportRect(180, 40, 40, 20));
+    const added = model.addMember(second, viewportRect(180, 40, 40, 20));
+    expect({
+      added,
+      rect: model.rect(),
+      frame: model.frameRect(),
+    }).toStrictEqual({
+      added: true,
+      rect: grown,
+      frame: grown,
+    });
+  });
+
+  it("drops the shift-hover preview when the selection is no longer an element pick", () => {
+    const idle = createOverlayModel();
+    const rejected = idle.previewMember(viewportRect(1, 1, 20, 20));
+
+    const freestyle = createOverlayModel();
+    freestyle.selectFreestyle(viewportRect(4, 4, 40, 40), CONTEXT);
+    const freestylePreview = freestyle.previewMember(
+      viewportRect(80, 80, 20, 20)
+    );
+
+    const resizing = createOverlayModel();
+    const element = document.createElement("div");
+    resizing.selectElement(element, viewportRect(10, 10, 100, 80), CONTEXT);
+    resizing.previewMember(viewportRect(180, 40, 40, 20));
+    const started = resizing.beginResize("se");
+
+    expect({
+      rejected,
+      idleFrame: idle.frameRect(),
+      freestylePreview,
+      freestyleFrame: freestyle.frameRect(),
+      started,
+      resizeFrame: resizing.frameRect(),
+      resizeRect: resizing.rect(),
+    }).toStrictEqual({
+      rejected: false,
+      idleFrame: null,
+      freestylePreview: false,
+      freestyleFrame: { x: 4, y: 4, width: 40, height: 40 },
+      started: true,
+      resizeFrame: { x: 10, y: 10, width: 100, height: 80 },
+      resizeRect: { x: 10, y: 10, width: 100, height: 80 },
+    });
+  });
 });

@@ -239,6 +239,11 @@ const rectForTarget = (target: Element): ViewportRect | null => {
   return viewportRect(rect.x, rect.y, rect.width, rect.height);
 };
 
+const isOverlayChrome = (target: EventTarget | null): boolean =>
+  target instanceof Element &&
+  (target.closest(".v2-handle") !== null ||
+    target.closest(".v2-toolbar") !== null);
+
 const pickAt = (
   x: number,
   y: number,
@@ -853,6 +858,27 @@ const boot = (): OverlayHello => {
     }
   };
 
+  let lastPointer: Point | null = null;
+
+  const rememberPointer = (event: PointerEvent): void => {
+    lastPointer = { x: event.clientX, y: event.clientY };
+  };
+
+  // Shift-hover previews the union. The click still commits through addMember.
+  const previewShiftHover = (shiftHeld: boolean, point: Point | null): void => {
+    if (
+      !shiftHeld ||
+      point === null ||
+      model.phase() !== "locked" ||
+      model.mode() !== "element"
+    ) {
+      model.previewMember(null);
+      return;
+    }
+    const pick = pickAt(point.x, point.y, mounted.host);
+    model.previewMember(pick === null ? null : pick.rect);
+  };
+
   const handlers: PageInputHandlers = {
     getPhase: () => inputPhaseFor(model),
     onKeyIntent: (intent: KeyIntent, event: KeyboardEvent) => {
@@ -902,6 +928,7 @@ const boot = (): OverlayHello => {
       }
     },
     onPointerDown: (event: PointerEvent) => {
+      rememberPointer(event);
       if (event.button !== 0) {
         return;
       }
@@ -934,6 +961,7 @@ const boot = (): OverlayHello => {
       }
     },
     onPointerMove: (event: PointerEvent) => {
+      rememberPointer(event);
       if (dragPointerId === event.pointerId) {
         const end = { x: event.clientX, y: event.clientY };
         if (!dragDrawing) {
@@ -951,6 +979,10 @@ const boot = (): OverlayHello => {
       }
 
       const phase = model.phase();
+      if (phase === "locked") {
+        previewShiftHover(event.shiftKey, lastPointer);
+        return;
+      }
       if (phase !== "preview" && phase !== "hover") {
         return;
       }
@@ -998,10 +1030,49 @@ const boot = (): OverlayHello => {
     event.stopPropagation();
     model.addMember(pick.target, pick.rect);
   };
+  const onOverlayPointerMove = (event: PointerEvent): void => {
+    rememberPointer(event);
+    if (model.phase() !== "locked" || model.mode() !== "element") {
+      return;
+    }
+    if (!event.shiftKey || isOverlayChrome(event.target)) {
+      model.previewMember(null);
+      return;
+    }
+    previewShiftHover(true, lastPointer);
+  };
+
+  const onShiftKey = (event: KeyboardEvent): void => {
+    if (event.key !== "Shift" || event.repeat) {
+      return;
+    }
+    if (event.type === "keyup") {
+      model.previewMember(null);
+      return;
+    }
+    previewShiftHover(event.shiftKey, lastPointer);
+  };
+
+  const clearShiftPreview = (): void => {
+    model.previewMember(null);
+  };
+
   mounted.rootEl.addEventListener("pointerdown", onShiftAdd, true);
+  mounted.rootEl.addEventListener("pointermove", onOverlayPointerMove, true);
+  window.addEventListener("keydown", onShiftKey, true);
+  window.addEventListener("keyup", onShiftKey, true);
+  window.addEventListener("blur", clearShiftPreview);
   overlayScope.defer(
     () => {
       mounted.rootEl.removeEventListener("pointerdown", onShiftAdd, true);
+      mounted.rootEl.removeEventListener(
+        "pointermove",
+        onOverlayPointerMove,
+        true
+      );
+      window.removeEventListener("keydown", onShiftKey, true);
+      window.removeEventListener("keyup", onShiftKey, true);
+      window.removeEventListener("blur", clearShiftPreview);
     },
     { label: "shift add member" }
   );

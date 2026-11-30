@@ -14,6 +14,9 @@ export interface SelectionRect {
 export interface SelectionProps {
   tone: SelectionTone;
   rect: SelectionRect;
+  // Committed box the handles stay on while `rect` previews a larger union.
+  anchor?: SelectionRect;
+  grow?: boolean;
   live?: boolean;
   onHandlePointerDown?: (handle: ResizeHandle, event: PointerEvent) => void;
   onHandlePointerMove?: (event: PointerEvent) => void;
@@ -44,6 +47,35 @@ const HANDLE_LABELS: Record<ResizeHandle, string> = {
 
 const SELECTION_LABEL = "Selection";
 
+const HANDLE_EDGE: Record<
+  ResizeHandle,
+  (rect: SelectionRect) => { readonly left: number; readonly top: number }
+> = {
+  nw: (rect) => ({ left: rect.x, top: rect.y }),
+  n: (rect) => ({ left: rect.x + rect.width / 2, top: rect.y }),
+  ne: (rect) => ({ left: rect.x + rect.width, top: rect.y }),
+  e: (rect) => ({ left: rect.x + rect.width, top: rect.y + rect.height / 2 }),
+  se: (rect) => ({ left: rect.x + rect.width, top: rect.y + rect.height }),
+  s: (rect) => ({ left: rect.x + rect.width / 2, top: rect.y + rect.height }),
+  sw: (rect) => ({ left: rect.x, top: rect.y + rect.height }),
+  w: (rect) => ({ left: rect.x, top: rect.y + rect.height / 2 }),
+};
+
+const anchoredHandleStyle = (
+  handle: ResizeHandle,
+  anchor: SelectionRect
+): JSX.CSSProperties => {
+  const point = HANDLE_EDGE[handle](anchor);
+  return {
+    position: "fixed",
+    left: `${point.left}px`,
+    top: `${point.top}px`,
+    right: "auto",
+    bottom: "auto",
+    transform: "translate(-50%, -50%)",
+  };
+};
+
 export const Selection = (props: SelectionProps) => {
   const isLocked = () => props.tone === "locked";
   const className = () => {
@@ -61,6 +93,8 @@ export const Selection = (props: SelectionProps) => {
     <div
       aria-label={isLocked() ? SELECTION_LABEL : undefined}
       class={className()}
+      data-anchored={props.anchor === undefined ? undefined : "true"}
+      data-grow={props.grow === true ? "true" : undefined}
       data-live={props.live === true ? "true" : undefined}
       data-tone={props.tone}
       role={isLocked() ? "group" : undefined}
@@ -72,6 +106,11 @@ export const Selection = (props: SelectionProps) => {
             <button
               class={`v2-handle v2-handle--${handle}`}
               data-handle={handle}
+              style={
+                props.anchor === undefined
+                  ? undefined
+                  : anchoredHandleStyle(handle, props.anchor)
+              }
               onPointerDown={(event) => {
                 props.onHandlePointerDown?.(handle, event);
               }}
