@@ -954,7 +954,9 @@ const boot = (): OverlayHello => {
       if (phase !== "preview" && phase !== "hover") {
         return;
       }
-      if (model.mode() === "freestyle") {
+      // Hover-pick is armed only after Pick element. Quick preview stays a
+      // menu while the pointer travels toward its buttons.
+      if (model.mode() !== "element") {
         return;
       }
       const pick = pickAt(event.clientX, event.clientY, mounted.host);

@@ -69,6 +69,7 @@ const SETUP_BY_PHASE: Readonly<
     model.hover(null);
   },
   hover: (model) => {
+    model.openInMode("pick");
     model.hover(selection());
   },
   drawing: (model) => {
@@ -129,7 +130,11 @@ const VALID_COMMANDS: readonly (readonly [
   OverlayPhase,
   PhaseCommand,
 ])[] = [
-  ["preview", "hover", (model) => model.hover(selection())],
+  [
+    "preview",
+    "hover",
+    (model) => model.openInMode("pick") && model.hover(selection()),
+  ],
   ["preview", "drawing", (model) => model.beginDraw(selection(), CONTEXT)],
   ["preview", "locked", (model) => model.selectVisible(CONTEXT)],
   ["preview", "running", (model) => model.beginCapture("copy", CONTEXT)],
@@ -846,29 +851,25 @@ describe("overlay phase machine", () => {
     });
   });
 
-  it("keeps element hover working in plain preview", () => {
+  it("keeps the quick preview menu up while the pointer moves", () => {
     const target = document.createElement("div");
     const rect = selection();
 
     const plain = createOverlayModel();
     const plainHovered = plain.hover(rect, target);
 
-    expect({ plainHovered }).toStrictEqual({ plainHovered: true });
     expect({
+      plainHovered,
       phase: plain.phase(),
       mode: plain.mode(),
       hoverRect: plain.hoverRect(),
       hoverTarget: plain.hoverTarget(),
     }).toStrictEqual({
-      phase: "hover",
-      mode: "visible",
-      hoverRect: rect,
-      hoverTarget: target,
-    });
-    const plainCleared = plain.hover(null);
-    expect({ plainCleared, phase: plain.phase() }).toStrictEqual({
-      plainCleared: true,
+      plainHovered: false,
       phase: "preview",
+      mode: "visible",
+      hoverRect: null,
+      hoverTarget: null,
     });
   });
 

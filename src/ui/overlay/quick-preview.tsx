@@ -2,8 +2,10 @@
  * Quick preview: the 36 px capsule docked below the host page's own chrome.
  *
  * The overlay root owns `pointer-events: none`; this capsule is the only
- * interactive surface, so hover-picking and drag-to-draw stay live behind it.
- * The preview itself opens instantly; only a locked toolbar animates.
+ * interactive surface. Moving the pointer across the page does not start
+ * element picking, so the cursor can reach these buttons. A drag still draws
+ * a region, and a click still picks. The preview opens instantly; only a
+ * locked toolbar animates.
  */
 
 import { onMount } from "solid-js";
