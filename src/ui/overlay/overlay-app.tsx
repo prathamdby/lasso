@@ -365,20 +365,6 @@ export const OverlayApp = (props: OverlayAppProps) => {
     props.onCapture?.(action);
   };
 
-  const captureVisible = (): void => {
-    if (!props.model.selectVisible()) {
-      return;
-    }
-    startCapture("copy");
-  };
-
-  const captureFullPage = (): void => {
-    if (!props.model.selectFullPage()) {
-      return;
-    }
-    startCapture("copy");
-  };
-
   const closeOverlay = (): void => {
     props.model.dismiss();
     props.onClose?.();
@@ -452,11 +438,7 @@ export const OverlayApp = (props: OverlayAppProps) => {
         >
           <QuickPreview
             onCapture={(mode) => {
-              if (mode === "visible") {
-                captureVisible();
-                return;
-              }
-              captureFullPage();
+              props.model.openInMode(mode);
             }}
             onClose={closeOverlay}
             onDraw={() => {

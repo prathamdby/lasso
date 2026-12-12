@@ -53,6 +53,7 @@ export type CaptureFormat = (typeof CAPTURE_FORMATS)[number];
 export const OVERLAY_START_MODES = [
   "preview",
   "pick",
+  "visible",
   "freestyle",
   "fullpage",
 ] as const;

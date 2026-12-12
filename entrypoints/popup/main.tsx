@@ -773,13 +773,7 @@ const start = async (): Promise<void> => {
       void openOverlay("freestyle");
       return;
     }
-    // Full page needs the page session: the overlay locks the full-viewport
-    // selection so Copy/Save run through the real page agent.
-    if (mode === "fullpage") {
-      void openOverlay("fullpage");
-      return;
-    }
-    beginDirect(mode, "copy");
+    void openOverlay(mode);
   };
 
   const handleDirectAction = (action: OverlayCaptureAction): void => {

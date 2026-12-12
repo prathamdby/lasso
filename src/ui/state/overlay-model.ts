@@ -51,7 +51,12 @@ export const OVERLAY_CAPTURE_ACTIONS = ["copy", "save"] as const;
 
 export type OverlayCaptureAction = (typeof OVERLAY_CAPTURE_ACTIONS)[number];
 
-export type OverlayOpenMode = "preview" | "pick" | "freestyle" | "fullpage";
+export type OverlayOpenMode =
+  | "preview"
+  | "pick"
+  | "freestyle"
+  | "visible"
+  | "fullpage";
 
 /** Delivery facts the HUD needs after a capture succeeds (I15/I20). */
 export interface DoneOutcome {
@@ -865,7 +870,7 @@ export const createOverlayModel = (
 
   /*
    * Entry point for popup mode launches. `preview` is the plain quick preview;
-   * `pick` and `freestyle` arm the matching view in preview; `fullpage` locks
+   * `pick` and `freestyle` arm the matching view. Visible and full page lock
    * the full-viewport selection so its toolbar can Copy or Save.
    */
   const openInMode = (
@@ -883,6 +888,9 @@ export const createOverlayModel = (
     if (mode === "freestyle") {
       setState("mode", "freestyle");
       return true;
+    }
+    if (mode === "visible") {
+      return selectVisible(context);
     }
     if (mode === "fullpage") {
       return selectFullPage(context);

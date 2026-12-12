@@ -790,6 +790,20 @@ describe("overlay phase machine", () => {
     });
   });
 
+  it("locks the viewport until the user confirms visible capture", () => {
+    const model = createOverlayModel();
+    expect(model.openInMode("visible", CONTEXT)).toBeTruthy();
+    expect(model.phase()).toBe("locked");
+    expect(model.rect()).toStrictEqual({
+      x: 0,
+      y: 0,
+      width: 1000,
+      height: 800,
+    });
+    expect(model.beginCapture("copy")).toBeTruthy();
+    expect(model.phase()).toBe("running");
+  });
+
   it("[REV2 #7] opens full page locked with the supplied context", () => {
     const model = createOverlayModel();
     const opened = model.openInMode("fullpage", CONTEXT);
