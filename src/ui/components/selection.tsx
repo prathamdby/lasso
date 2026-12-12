@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 
-import type { Size } from "../../core/coords";
+import type { Point, Size } from "../../core/coords";
 
 export type ResizeHandle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
 export type SelectionTone = "locked" | "hover" | "drag" | "member";
@@ -66,11 +66,24 @@ const HANDLE_EDGE: Record<
 
 const HANDLE_RADIUS = 12;
 
-const handlePosition = (point: number, bound?: number): string => {
+const handlePosition = (point: number, bound?: number): number => {
   if (bound === undefined) {
-    return `${point}px`;
+    return point;
   }
-  return `${Math.max(HANDLE_RADIUS, Math.min(point, bound - HANDLE_RADIUS))}px`;
+  const inset = Math.min(HANDLE_RADIUS, bound / 2);
+  return Math.max(inset, Math.min(point, bound - inset));
+};
+
+export const handleInset = (
+  handle: ResizeHandle,
+  rect: SelectionRect,
+  bounds: Size
+): Point => {
+  const { left, top } = HANDLE_EDGE[handle](rect);
+  return {
+    x: handlePosition(left, bounds.width) - left,
+    y: handlePosition(top, bounds.height) - top,
+  };
 };
 
 const anchoredHandleStyle = (
@@ -81,8 +94,8 @@ const anchoredHandleStyle = (
   const point = HANDLE_EDGE[handle](anchor);
   return {
     position: "fixed",
-    left: handlePosition(point.left, bounds?.width),
-    top: handlePosition(point.top, bounds?.height),
+    left: `${handlePosition(point.left, bounds?.width)}px`,
+    top: `${handlePosition(point.top, bounds?.height)}px`,
     right: "auto",
     bottom: "auto",
     transform: "translate(-50%, -50%)",

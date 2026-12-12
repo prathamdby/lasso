@@ -16,6 +16,7 @@ import {
   Show,
 } from "solid-js";
 
+import { layoutViewportSize } from "../../page/metrics";
 import type { ImageFormat, InsetPx } from "../../settings";
 import { CaptureHud, Notice } from "../components";
 import type {
@@ -425,6 +426,7 @@ export const OverlayApp = (props: OverlayAppProps) => {
   return (
     <div
       class="v2-overlay"
+      data-full-viewport={props.model.fillsViewport() ? "true" : undefined}
       data-mode={props.model.mode()}
       data-phase={props.model.phase()}
     >
@@ -439,10 +441,7 @@ export const OverlayApp = (props: OverlayAppProps) => {
           <QuickPreview
             onCapture={(mode) => {
               props.model.openInMode(mode, {
-                viewport: {
-                  width: window.innerWidth,
-                  height: window.innerHeight,
-                },
+                viewport: layoutViewportSize(),
                 scroll: { x: window.scrollX, y: window.scrollY },
               });
             }}

@@ -30,6 +30,7 @@ import type { PageAgent, SaveViaAnchorRequest } from "../src/page/agent";
 import { createChromeVisibility } from "../src/page/chrome-visibility";
 import { bindPageInput, bindShiftPreview } from "../src/page/input";
 import type { PageInputHandlers } from "../src/page/input";
+import { layoutViewportSize } from "../src/page/metrics";
 import {
   meetsMinimumSelection,
   passesDragThreshold,
@@ -223,12 +224,16 @@ const inputPhaseFor = (model: OverlayModel): InputPhase => {
   }
 };
 
-const context = (): {
+const context = (
+  useLayoutViewport = false
+): {
   readonly scroll: Point;
   readonly viewport: { readonly width: number; readonly height: number };
 } => ({
   scroll: { x: window.scrollX, y: window.scrollY },
-  viewport: { height: window.innerHeight, width: window.innerWidth },
+  viewport: useLayoutViewport
+    ? layoutViewportSize()
+    : { height: window.innerHeight, width: window.innerWidth },
 });
 
 const rectForTarget = (target: Element): ViewportRect | null => {
@@ -609,7 +614,7 @@ const boot = (): OverlayHello => {
     }
     // Every other mode arms the real page session, so a full-page launch locks
     // the full-viewport selection instead of capturing without a session.
-    model.openInMode(mode, context());
+    model.openInMode(mode, context(mode === "visible" || mode === "fullpage"));
   };
 
   const handleWelcome = (welcome: WelcomeEvent): void => {

@@ -792,7 +792,12 @@ describe("overlay phase machine", () => {
 
   it("locks the viewport until the user confirms visible capture", () => {
     const model = createOverlayModel();
-    expect(model.openInMode("visible", CONTEXT)).toBeTruthy();
+    expect(
+      model.openInMode("visible", {
+        viewport: VIEWPORT,
+        scroll: { x: 0, y: 120 },
+      })
+    ).toBeTruthy();
     expect(model.phase()).toBe("locked");
     expect(model.rect()).toStrictEqual({
       x: 0,
@@ -800,9 +805,56 @@ describe("overlay phase machine", () => {
       width: 1000,
       height: 800,
     });
-    expect(model.beginCapture("copy")).toBeTruthy();
-    expect(model.phase()).toBe("running");
+    expect({ resized: model.resized(), job: model.job() }).toStrictEqual({
+      resized: false,
+      job: {
+        mode: "visible",
+        skipCrop: false,
+        rect: { x: 0, y: 120, width: 1000, height: 800 },
+      },
+    });
+    const started = model.beginCapture("copy", { scroll: { x: 4, y: 500 } });
+    expect({
+      phase: model.phase(),
+      mode: model.mode(),
+      job: model.lastJob(),
+      started,
+    }).toStrictEqual({
+      phase: "running",
+      mode: "visible",
+      started: true,
+      job: {
+        mode: "visible",
+        skipCrop: false,
+        rect: { x: 4, y: 500, width: 1000, height: 800 },
+      },
+    });
   });
+
+  it.each(["visible", "fullpage"] as const)(
+    "keeps %s capture when a handle leaves the viewport box unchanged",
+    (mode) => {
+      const model = createOverlayModel();
+      model.openInMode(mode, CONTEXT);
+      const originalJob = model.job();
+
+      model.beginResize("se");
+      expect(model.job()).toStrictEqual(originalJob);
+      model.updateResize(1, 1, NO_MODIFIERS);
+      expect(model.job()).toStrictEqual(originalJob);
+      model.updateResize(-40, -20, NO_MODIFIERS);
+      expect(model.resized()).toBeTruthy();
+      model.updateResize(0, 0, NO_MODIFIERS);
+      model.endResize();
+
+      expect(model.resized()).toBeFalsy();
+      const started = model.beginCapture("save");
+      expect({ started, job: model.lastJob() }).toStrictEqual({
+        started: true,
+        job: originalJob,
+      });
+    }
+  );
 
   it("[REV2 #7] opens full page locked with the supplied context", () => {
     const model = createOverlayModel();

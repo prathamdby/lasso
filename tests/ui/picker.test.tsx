@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { render } from "solid-js/web";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { viewportRect } from "../../src/core/coords";
 import { OverlayApp } from "../../src/ui/overlay/overlay-app";
@@ -58,12 +58,87 @@ describe("picker selections", () => {
       );
     };
     drag("pointerdown", 988, 788);
+    drag("pointermove", 987, 787);
+    expect([grip.style.left, grip.style.top]).toStrictEqual(["987px", "787px"]);
     drag("pointermove", 888, 738);
     drag("pointerup", 888, 738);
     expect(model.phase()).toBe("locked");
     expect(model.job()).toMatchObject({
       mode: "freestyle",
-      rect: { x: 0, y: 0, width: 900, height: 750 },
+      rect: { x: 0, y: 0, width: 888, height: 738 },
+    });
+  });
+
+  it("locks full page from quick preview without capturing", () => {
+    const model = createOverlayModel();
+    const onCapture = vi.fn<() => void>();
+    const container = mount();
+    onTestFinished(
+      render(
+        () => <OverlayApp model={model} onCapture={onCapture} />,
+        container
+      )
+    );
+    const fullPage = [
+      ...container.querySelectorAll<HTMLButtonElement>(
+        ".v2-quick-preview button"
+      ),
+    ].find((button) => button.textContent?.trim() === "Capture full page");
+    expect(fullPage).toBeDefined();
+    fullPage?.click();
+
+    expect(model.phase()).toBe("locked");
+    expect(model.mode()).toBe("fullpage");
+    expect(model.job()).toStrictEqual({ mode: "fullpage", skipCrop: true });
+    expect(onCapture).not.toHaveBeenCalled();
+  });
+
+  it("excludes classic scrollbars from visible crops and docks only the full viewport", () => {
+    const width = window.innerWidth - 15;
+    const height = window.innerHeight - 15;
+    const clientWidth = vi
+      .spyOn(document.documentElement, "clientWidth", "get")
+      .mockReturnValue(width);
+    const clientHeight = vi
+      .spyOn(document.documentElement, "clientHeight", "get")
+      .mockReturnValue(height);
+    onTestFinished(() => {
+      clientWidth.mockRestore();
+      clientHeight.mockRestore();
+    });
+    const model = createOverlayModel();
+    const container = mount();
+    onTestFinished(render(() => <OverlayApp model={model} />, container));
+    container
+      .querySelector<HTMLButtonElement>(".v2-quick-preview button")
+      ?.click();
+    const overlay = container.querySelector<HTMLElement>(".v2-overlay");
+    const toolbar = container.querySelector<HTMLElement>(".v2-toolbar");
+    const grip = handle(container, "n");
+    expect([
+      selectionBox(container).style.width,
+      toolbar?.style.top,
+    ]).toStrictEqual([`${width}px`, "76px"]);
+    const drag = (type: string, clientY: number) => {
+      grip.dispatchEvent(
+        new PointerEvent(type, {
+          button: 0,
+          pointerId: 1,
+          clientX: width / 2,
+          clientY,
+        })
+      );
+    };
+    drag("pointerdown", 12);
+    expect(overlay?.dataset.fullViewport).toBe("true");
+    drag("pointermove", 100);
+    expect(overlay?.dataset.fullViewport).toBeUndefined();
+    expect(toolbar?.style.top).toBe("58px");
+    drag("pointerup", 100);
+    expect(model.job()).toStrictEqual({
+      mode: "freestyle",
+      skipCrop: false,
+      rect: { x: 0, y: 100, width, height: height - 100 },
     });
   });
 

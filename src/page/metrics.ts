@@ -9,6 +9,7 @@
  *   report the offset of a left-side scrollbar.
  */
 
+import type { Size } from "../core/coords";
 import type { Scope } from "../core/scope";
 import type { StepOutcome } from "../core/steps";
 import { iterate } from "../core/steps";
@@ -37,6 +38,14 @@ export interface PageMetrics {
   readonly viewportHeightCss: number;
   readonly viewportWidthCss: number;
 }
+
+export const layoutViewportSize = (win: Window = window): Size => {
+  const root = win.document.documentElement;
+  return {
+    width: root.clientWidth || win.innerWidth,
+    height: root.clientHeight || win.innerHeight,
+  };
+};
 
 export interface ScrollSettleOptions {
   /** Frame source. Tests inject a deterministic one. */

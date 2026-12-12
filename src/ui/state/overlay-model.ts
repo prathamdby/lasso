@@ -176,6 +176,7 @@ export interface OverlayModel {
   readonly insetPx: () => InsetPx;
   readonly format: () => ImageFormat;
   readonly resized: () => boolean;
+  readonly fillsViewport: () => boolean;
   readonly pickCount: () => number;
   readonly pickMembers: () => readonly Element[];
   readonly job: (scroll?: Point) => OverlayJob | null;
@@ -330,6 +331,12 @@ export const createOverlayModel = (
     const base = state.baseRect;
     return base === null ? null : paintRect(base);
   };
+
+  const isViewportMode = (): boolean =>
+    state.mode === "visible" || state.mode === "fullpage";
+
+  const fillsViewport = (): boolean =>
+    isViewportMode() && state.baseRect !== null && !state.resized;
 
   const clearMemberPreview = (): void => {
     if (state.memberPreview !== null) {
@@ -614,7 +621,6 @@ export const createOverlayModel = (
       rememberInset(0);
       setState({
         baseRect: current,
-        resized: true,
         // Solid merges moves into baseRect in place. Keep pointer-down geometry separate.
         resize: { handle, startRect: { ...current } },
       });
@@ -643,11 +649,11 @@ export const createOverlayModel = (
         preserveAspect: intent.preserveAspect,
         bounds: state.viewport,
       });
-      setState(
-        "baseRect",
-        viewportRect(next.x, next.y, next.width, next.height)
-      );
-      setState("resized", true);
+      const rect = viewportRect(next.x, next.y, next.width, next.height);
+      const resized = isViewportMode()
+        ? !rectsEqual(rect, fullViewportRect(state.viewport))
+        : state.resized || !rectsEqual(rect, session.startRect);
+      setState({ baseRect: rect, resized });
     });
     return true;
   };
@@ -915,6 +921,7 @@ export const createOverlayModel = (
     insetPx: () => state.insetPx,
     format: () => state.format,
     resized: () => state.resized,
+    fillsViewport,
     pickCount: () => {
       picksVersion();
       return picks.count();

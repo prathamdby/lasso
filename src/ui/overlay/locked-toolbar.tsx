@@ -102,11 +102,8 @@ export const LockedToolbar = (props: LockedToolbarProps) => {
     return { width: window.innerWidth, height: window.innerHeight };
   };
 
-  const isTopDocked = (): boolean =>
-    props.model.mode() === "visible" || props.model.mode() === "fullpage";
-
   const placement = (): ToolbarPlacement => {
-    if (isTopDocked()) {
+    if (props.model.fillsViewport()) {
       return "below";
     }
     const rect = props.model.rect();
@@ -127,7 +124,7 @@ export const LockedToolbar = (props: LockedToolbarProps) => {
     const shift = place === "below" ? "-6px" : "6px";
     const origin = place === "below" ? "50% 0%" : "50% 100%";
 
-    if (isTopDocked()) {
+    if (props.model.fillsViewport()) {
       return {
         left: `${Math.max(EDGE_MARGIN_PX, (view.width - box.width) / 2)}px`,
         "max-width": `calc(100vw - ${EDGE_MARGIN_PX * 2}px)`,

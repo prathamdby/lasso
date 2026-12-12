@@ -55,7 +55,13 @@ describe("protocol/ops", () => {
   });
 
   it("carries an overlay start mode on openPreview", () => {
-    for (const mode of ["preview", "pick", "freestyle", "fullpage"]) {
+    for (const mode of [
+      "preview",
+      "pick",
+      "freestyle",
+      "visible",
+      "fullpage",
+    ]) {
       expect(isSessionEvent({ kind: "openPreview", mode })).toBeTruthy();
     }
     expect(isSessionEvent({ kind: "openPreview" })).toBeTruthy();
@@ -64,9 +70,12 @@ describe("protocol/ops", () => {
     ).toBeFalsy();
   });
 
-  it("allows a fullpage overlay request from the popup", () => {
-    expect(
-      isPopupCommand({ kind: "openOverlay", mode: "fullpage", tabId: 3 })
-    ).toBeTruthy();
-  });
+  it.each(["visible", "fullpage"])(
+    "allows a %s overlay request from the popup",
+    (mode) => {
+      expect(
+        isPopupCommand({ kind: "openOverlay", mode, tabId: 3 })
+      ).toBeTruthy();
+    }
+  );
 });
