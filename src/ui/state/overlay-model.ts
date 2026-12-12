@@ -51,7 +51,12 @@ export const OVERLAY_CAPTURE_ACTIONS = ["copy", "save"] as const;
 
 export type OverlayCaptureAction = (typeof OVERLAY_CAPTURE_ACTIONS)[number];
 
-export type OverlayOpenMode = "preview" | "pick" | "freestyle" | "fullpage";
+export type OverlayOpenMode =
+  | "preview"
+  | "pick"
+  | "freestyle"
+  | "visible"
+  | "fullpage";
 
 /** Delivery facts the HUD needs after a capture succeeds (I15/I20). */
 export interface DoneOutcome {
@@ -171,6 +176,7 @@ export interface OverlayModel {
   readonly insetPx: () => InsetPx;
   readonly format: () => ImageFormat;
   readonly resized: () => boolean;
+  readonly fillsViewport: () => boolean;
   readonly pickCount: () => number;
   readonly pickMembers: () => readonly Element[];
   readonly job: (scroll?: Point) => OverlayJob | null;
@@ -326,6 +332,12 @@ export const createOverlayModel = (
     return base === null ? null : paintRect(base);
   };
 
+  const isViewportMode = (): boolean =>
+    state.mode === "visible" || state.mode === "fullpage";
+
+  const fillsViewport = (): boolean =>
+    isViewportMode() && state.baseRect !== null && !state.resized;
+
   const clearMemberPreview = (): void => {
     if (state.memberPreview !== null) {
       setState("memberPreview", null);
@@ -368,7 +380,8 @@ export const createOverlayModel = (
     }
 
     return {
-      mode: state.mode,
+      mode:
+        state.mode === "visible" && state.resized ? "freestyle" : state.mode,
       skipCrop: false,
       rect: toDoc(rect, scroll),
     };
@@ -608,7 +621,6 @@ export const createOverlayModel = (
       rememberInset(0);
       setState({
         baseRect: current,
-        resized: true,
         // Solid merges moves into baseRect in place. Keep pointer-down geometry separate.
         resize: { handle, startRect: { ...current } },
       });
@@ -637,11 +649,11 @@ export const createOverlayModel = (
         preserveAspect: intent.preserveAspect,
         bounds: state.viewport,
       });
-      setState(
-        "baseRect",
-        viewportRect(next.x, next.y, next.width, next.height)
-      );
-      setState("resized", true);
+      const rect = viewportRect(next.x, next.y, next.width, next.height);
+      const resized = isViewportMode()
+        ? !rectsEqual(rect, fullViewportRect(state.viewport))
+        : state.resized || !rectsEqual(rect, session.startRect);
+      setState({ baseRect: rect, resized });
     });
     return true;
   };
@@ -865,7 +877,7 @@ export const createOverlayModel = (
 
   /*
    * Entry point for popup mode launches. `preview` is the plain quick preview;
-   * `pick` and `freestyle` arm the matching view in preview; `fullpage` locks
+   * `pick` and `freestyle` arm the matching view. Visible and full page lock
    * the full-viewport selection so its toolbar can Copy or Save.
    */
   const openInMode = (
@@ -883,6 +895,9 @@ export const createOverlayModel = (
     if (mode === "freestyle") {
       setState("mode", "freestyle");
       return true;
+    }
+    if (mode === "visible") {
+      return selectVisible(context);
     }
     if (mode === "fullpage") {
       return selectFullPage(context);
@@ -906,6 +921,7 @@ export const createOverlayModel = (
     insetPx: () => state.insetPx,
     format: () => state.format,
     resized: () => state.resized,
+    fillsViewport,
     pickCount: () => {
       picksVersion();
       return picks.count();

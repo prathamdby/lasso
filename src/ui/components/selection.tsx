@@ -1,6 +1,8 @@
 import { For, Show } from "solid-js";
 import type { JSX } from "solid-js";
 
+import type { Point, Size } from "../../core/coords";
+
 export type ResizeHandle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
 export type SelectionTone = "locked" | "hover" | "drag" | "member";
 
@@ -16,6 +18,7 @@ export interface SelectionProps {
   rect: SelectionRect;
   // Committed box the handles stay on while `rect` previews a larger union.
   anchor?: SelectionRect;
+  handleBounds?: Size | undefined;
   grow?: boolean;
   live?: boolean;
   onHandlePointerDown?: (handle: ResizeHandle, event: PointerEvent) => void;
@@ -61,15 +64,38 @@ const HANDLE_EDGE: Record<
   w: (rect) => ({ left: rect.x, top: rect.y + rect.height / 2 }),
 };
 
+const HANDLE_RADIUS = 12;
+
+const handlePosition = (point: number, bound?: number): number => {
+  if (bound === undefined) {
+    return point;
+  }
+  const inset = Math.min(HANDLE_RADIUS, bound / 2);
+  return Math.max(inset, Math.min(point, bound - inset));
+};
+
+export const handleInset = (
+  handle: ResizeHandle,
+  rect: SelectionRect,
+  bounds: Size
+): Point => {
+  const { left, top } = HANDLE_EDGE[handle](rect);
+  return {
+    x: handlePosition(left, bounds.width) - left,
+    y: handlePosition(top, bounds.height) - top,
+  };
+};
+
 const anchoredHandleStyle = (
   handle: ResizeHandle,
-  anchor: SelectionRect
+  anchor: SelectionRect,
+  bounds?: Size
 ): JSX.CSSProperties => {
   const point = HANDLE_EDGE[handle](anchor);
   return {
     position: "fixed",
-    left: `${point.left}px`,
-    top: `${point.top}px`,
+    left: `${handlePosition(point.left, bounds?.width)}px`,
+    top: `${handlePosition(point.top, bounds?.height)}px`,
     right: "auto",
     bottom: "auto",
     transform: "translate(-50%, -50%)",
@@ -109,15 +135,19 @@ export const Selection = (props: SelectionProps) => {
               style={
                 props.anchor === undefined
                   ? undefined
-                  : anchoredHandleStyle(handle, props.anchor)
+                  : anchoredHandleStyle(
+                      handle,
+                      props.anchor,
+                      props.handleBounds
+                    )
               }
-              onPointerDown={(event) => {
+              on:pointerdown={(event) => {
                 props.onHandlePointerDown?.(handle, event);
               }}
-              onPointerMove={(event) => {
+              on:pointermove={(event) => {
                 props.onHandlePointerMove?.(event);
               }}
-              onPointerUp={(event) => {
+              on:pointerup={(event) => {
                 props.onHandlePointerUp?.(event);
               }}
               type="button"

@@ -114,7 +114,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.v2-btn:has(.v2-btn__icon > *) {
+.v2-btn:not(.v2-btn--icon):has(.v2-btn__icon > *) {
   padding-left: 9px;
 }
 

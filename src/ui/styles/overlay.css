@@ -40,6 +40,11 @@
     0 0 0 4000px var(--v2-scrim);
 }
 
+.v2-overlay[data-full-viewport] .v2-selection[data-tone="locked"] {
+  outline: 2px solid var(--v2-guide);
+  outline-offset: -2px;
+}
+
 .v2-selection[data-tone="hover"] {
   background: color-mix(in oklch, var(--v2-accent) 8%, transparent);
   box-shadow:

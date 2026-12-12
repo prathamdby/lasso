@@ -16,6 +16,7 @@ import { createMemo, For, onCleanup, Show } from "solid-js";
 import { Chip, HintBar, Selection } from "../components";
 import type { HintBarItem } from "../components/hint-bar";
 import type { ResizeHandle, SelectionRect } from "../components/selection";
+import { handleInset } from "../components/selection";
 import { copy } from "../copy";
 import type { OverlayModel } from "../state/overlay-model";
 import { SizeChip } from "./size-chip";
@@ -40,9 +41,14 @@ const rectsDiffer = (left: SelectionRect, right: SelectionRect): boolean =>
   left.width !== right.width ||
   left.height !== right.height;
 
+// Take up the grip inset on the first inward move, never on a press alone.
+const resizeDelta = (delta: number, inset: number): number =>
+  delta * inset > 0 ? delta + inset : delta;
+
 export const Picker = (props: PickerProps) => {
   let startX = 0;
   let startY = 0;
+  let dragInset = { x: 0, y: 0 };
   let activePointer: number | null = null;
   let cancelListeners: AbortController | null = null;
 
@@ -51,7 +57,7 @@ export const Picker = (props: PickerProps) => {
     const mode = props.model.mode();
     return (
       (phase === "locked" || phase === "resizing") &&
-      (mode === "element" || mode === "fullpage") &&
+      (mode === "element" || mode === "fullpage" || mode === "visible") &&
       props.model.rect() !== null
     );
   };
@@ -111,6 +117,11 @@ export const Picker = (props: PickerProps) => {
     startX = event.clientX;
     startY = event.clientY;
     activePointer = event.pointerId;
+    const rect = props.model.rect();
+    dragInset =
+      rect === null || props.model.mode() === "element"
+        ? { x: 0, y: 0 }
+        : handleInset(handle, rect, props.model.viewport());
 
     const started = props.model.beginResize(handle, {
       viewport: props.model.viewport(),
@@ -135,12 +146,16 @@ export const Picker = (props: PickerProps) => {
     if (activePointer !== event.pointerId) {
       return;
     }
-    props.model.updateResize(event.clientX - startX, event.clientY - startY, {
-      shiftKey: event.shiftKey,
-      ctrlKey: event.ctrlKey,
-      altKey: event.altKey,
-      metaKey: event.metaKey,
-    });
+    props.model.updateResize(
+      resizeDelta(event.clientX - startX, dragInset.x),
+      resizeDelta(event.clientY - startY, dragInset.y),
+      {
+        shiftKey: event.shiftKey,
+        ctrlKey: event.ctrlKey,
+        altKey: event.altKey,
+        metaKey: event.metaKey,
+      }
+    );
   };
 
   const handlePointerUp = (event: PointerEvent): void => {
@@ -198,6 +213,11 @@ export const Picker = (props: PickerProps) => {
 
               <Selection
                 anchor={committed()}
+                handleBounds={
+                  props.model.mode() === "element"
+                    ? undefined
+                    : props.model.viewport()
+                }
                 grow={rectsDiffer(committed(), rect())}
                 live={props.model.phase() === "resizing"}
                 onHandlePointerDown={handlePointerDown}
