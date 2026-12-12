@@ -609,7 +609,8 @@ export const createOverlayModel = (
       setState({
         baseRect: current,
         resized: true,
-        resize: { handle, startRect: current },
+        // Solid merges moves into baseRect in place. Keep pointer-down geometry separate.
+        resize: { handle, startRect: { ...current } },
       });
       setState("phase", "resizing");
     });
