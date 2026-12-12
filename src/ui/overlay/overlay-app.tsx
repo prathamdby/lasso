@@ -438,7 +438,13 @@ export const OverlayApp = (props: OverlayAppProps) => {
         >
           <QuickPreview
             onCapture={(mode) => {
-              props.model.openInMode(mode);
+              props.model.openInMode(mode, {
+                viewport: {
+                  width: window.innerWidth,
+                  height: window.innerHeight,
+                },
+                scroll: { x: window.scrollX, y: window.scrollY },
+              });
             }}
             onClose={closeOverlay}
             onDraw={() => {

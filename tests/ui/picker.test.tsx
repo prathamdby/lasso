@@ -4,6 +4,7 @@ import { render } from "solid-js/web";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { viewportRect } from "../../src/core/coords";
+import { OverlayApp } from "../../src/ui/overlay/overlay-app";
 import { Picker } from "../../src/ui/overlay/picker";
 import { createOverlayModel } from "../../src/ui/state/overlay-model";
 
@@ -41,14 +42,16 @@ describe("picker selections", () => {
   it("frames the entire visible viewport until dismissal", () => {
     const model = createOverlayModel();
     const container = mount();
-    onTestFinished(render(() => <Picker model={model} />, container));
-    model.openInMode("visible", CONTEXT);
+    onTestFinished(render(() => <OverlayApp model={model} />, container));
+    container
+      .querySelector<HTMLButtonElement>(".v2-quick-preview button")
+      ?.click();
     const { left, top, width, height } = selectionBox(container).style;
     expect([left, top, width, height]).toStrictEqual([
       "0px",
       "0px",
-      "1000px",
-      "800px",
+      `${window.innerWidth}px`,
+      `${window.innerHeight}px`,
     ]);
     model.dismiss();
     expect(container.querySelector('[data-tone="locked"]')).toBeNull();
