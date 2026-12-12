@@ -962,7 +962,7 @@ export const createOverlayModel = (
       if (state.phase !== "running") {
         return false;
       }
-      setState("progress", update);
+      setState({ progress: update });
       return true;
     },
     finish,

@@ -23,7 +23,7 @@ interface StyleRecord {
 export interface StyleLedger {
   /**
    * Writes a declaration and records the page's original one on the first
-   * write to this element and property. Callers use longhands only.
+   * write to this element and property. Writes after restore are ignored.
    */
   readonly set: (
     el: HTMLElement,
@@ -81,6 +81,9 @@ export const createStyleLedger = (scope: Scope): StyleLedger => {
 
   const ledger: StyleLedger = {
     set: (el, prop, value, priority = "") => {
+      if (restored) {
+        return;
+      }
       let properties = written.get(el);
       if (properties === undefined) {
         properties = new Set<string>();

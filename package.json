@@ -11,6 +11,7 @@
     "build:safari": "wxt build -b safari --mv3",
     "typecheck": "wxt prepare && tsc --noEmit",
     "test": "vitest run --reporter=default --reporter=json --outputFile=.vitest/report.json",
+    "test:tear": "tear test --runs 200",
     "lint": "ultracite check",
     "fix": "ultracite fix",
     "check:bundle": "bun scripts/check-bundle.ts",
@@ -18,13 +19,14 @@
     "bench:png": "bun scripts/bench-png.ts",
     "serve:fixtures": "bun scripts/serve-fixtures.ts",
     "verify:capture": "bun scripts/verify-capture.ts",
-    "verify": "bun run typecheck && bun run lint && bun run test && bun run check:tests && bun run build && bun run build:firefox && bun run build:safari && bun run check:bundle"
+    "verify": "bun run typecheck && bun run lint && bun run test && bun run check:tests && bun run test:tear && bun run build && bun run build:firefox && bun run build:safari && bun run check:bundle"
   },
   "dependencies": {
     "fflate": "0.8.3",
     "solid-js": "1.9.20"
   },
   "devDependencies": {
+    "@anomaly/tear": "0.3.1",
     "@wxt-dev/module-solid": "1.1.4",
     "happy-dom": "21.0.4",
     "oxfmt": "0.79.0",
