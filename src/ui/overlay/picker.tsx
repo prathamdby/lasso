@@ -198,6 +198,11 @@ export const Picker = (props: PickerProps) => {
 
               <Selection
                 anchor={committed()}
+                handleBounds={
+                  props.model.mode() === "element"
+                    ? undefined
+                    : props.model.viewport()
+                }
                 grow={rectsDiffer(committed(), rect())}
                 live={props.model.phase() === "resizing"}
                 onHandlePointerDown={handlePointerDown}

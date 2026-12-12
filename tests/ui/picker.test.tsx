@@ -39,6 +39,34 @@ const handle = (root: ParentNode, name: string): HTMLElement => {
 };
 
 describe("picker selections", () => {
+  it("crops visible capture after dragging the bottom right handle", () => {
+    const model = createOverlayModel();
+    model.openInMode("visible", CONTEXT);
+    const container = mount().attachShadow({ mode: "closed" });
+    onTestFinished(render(() => <Picker model={model} />, container));
+    const grip = handle(container, "se");
+    expect([grip.style.left, grip.style.top]).toStrictEqual(["988px", "788px"]);
+    const drag = (type: string, clientX: number, clientY: number) => {
+      grip.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          composed: true,
+          pointerId: 1,
+          clientX,
+          clientY,
+        })
+      );
+    };
+    drag("pointerdown", 988, 788);
+    drag("pointermove", 888, 738);
+    drag("pointerup", 888, 738);
+    expect(model.phase()).toBe("locked");
+    expect(model.job()).toMatchObject({
+      mode: "freestyle",
+      rect: { x: 0, y: 0, width: 900, height: 750 },
+    });
+  });
+
   it("frames the entire visible viewport until dismissal", () => {
     const model = createOverlayModel();
     const container = mount();

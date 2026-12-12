@@ -373,7 +373,8 @@ export const createOverlayModel = (
     }
 
     return {
-      mode: state.mode,
+      mode:
+        state.mode === "visible" && state.resized ? "freestyle" : state.mode,
       skipCrop: false,
       rect: toDoc(rect, scroll),
     };
