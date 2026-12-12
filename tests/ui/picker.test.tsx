@@ -37,7 +37,23 @@ const handle = (root: ParentNode, name: string): HTMLElement => {
   return element;
 };
 
-describe("picker shift-hover preview", () => {
+describe("picker selections", () => {
+  it("frames the entire visible viewport until dismissal", () => {
+    const model = createOverlayModel();
+    const container = mount();
+    onTestFinished(render(() => <Picker model={model} />, container));
+    model.openInMode("visible", CONTEXT);
+    const { left, top, width, height } = selectionBox(container).style;
+    expect([left, top, width, height]).toStrictEqual([
+      "0px",
+      "0px",
+      "1000px",
+      "800px",
+    ]);
+    model.dismiss();
+    expect(container.querySelector('[data-tone="locked"]')).toBeNull();
+  });
+
   it("animates the frame to the grown union and leaves the handles on the committed box", () => {
     const model = createOverlayModel();
     const element = document.createElement("div");

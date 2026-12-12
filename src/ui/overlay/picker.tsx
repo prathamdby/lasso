@@ -51,7 +51,7 @@ export const Picker = (props: PickerProps) => {
     const mode = props.model.mode();
     return (
       (phase === "locked" || phase === "resizing") &&
-      (mode === "element" || mode === "fullpage") &&
+      (mode === "element" || mode === "fullpage" || mode === "visible") &&
       props.model.rect() !== null
     );
   };
