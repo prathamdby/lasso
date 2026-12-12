@@ -151,9 +151,11 @@ export class Scope {
     if (existing !== undefined) {
       return existing;
     }
-    this.#controller.abort(abortError("scope closed"));
-    const promise = this.#performClose();
+    // Abort listeners run synchronously and may call close again.
+    const { promise, resolve } = Promise.withResolvers<undefined>();
     this.#closePromise = promise;
+    this.#controller.abort(abortError("scope closed"));
+    resolve(this.#performClose());
     return promise;
   }
 
@@ -176,7 +178,7 @@ export class Scope {
     return this.signal.aborted;
   }
 
-  async #performClose(): Promise<void> {
+  async #performClose(): Promise<undefined> {
     const errors: unknown[] = [];
     await this.#closeChildren(errors);
     await this.#closeDisposers(errors);
