@@ -256,6 +256,22 @@ describe("overlay phase machine", () => {
     });
   });
 
+  it("measures every resize move from pointer-down", () => {
+    const model = createOverlayModel();
+    model.selectElement(
+      document.createElement("div"),
+      viewportRect(10, 10, 100, 80),
+      CONTEXT
+    );
+    model.beginResize("e");
+    for (const dx of [-1, -2, -2, 0]) {
+      model.updateResize(dx, 0, NO_MODIFIERS);
+      expect(model.rect()).toStrictEqual(viewportRect(10, 10, 100 + dx, 80));
+    }
+    model.endResize();
+    expect(model.rect()).toStrictEqual(viewportRect(10, 10, 100, 80));
+  });
+
   it("[I9] a manual resize clears picks and resets the outset", () => {
     const model = createOverlayModel();
     const first = document.createElement("div");
