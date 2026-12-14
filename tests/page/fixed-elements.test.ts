@@ -64,21 +64,84 @@ describe("page/fixed-elements", () => {
     window.scrollTo(0, 0);
   });
 
-  it("[I3] releases sticky elements to static", async () => {
+  it("[I3] releases sticky offsets without removing the containing block", async () => {
     const { freezer, scope } = setup();
-    const el = makeElement();
+    const el = makeElement("header");
     el.style.setProperty("position", "sticky");
-    el.style.setProperty("top", "0px");
-    setRect(el, { height: 40, width: 100 });
+    el.style.setProperty("top", "12px", "important");
+    el.style.setProperty("right", "3px");
+    el.style.setProperty("bottom", "0px");
+    el.style.setProperty("left", "5%");
+    const original = el.style.cssText;
 
     freezer.pin();
 
-    expect(el.style.getPropertyValue("position")).toBe("static");
-    expect(el.style.getPropertyPriority("position")).toBe("important");
-    expect(el.style.getPropertyValue("top")).toBe("0px");
+    expect(el.style.position).toBe("sticky");
+    for (const side of ["top", "right", "bottom", "left"]) {
+      expect(el.style.getPropertyValue(side)).toBe("auto");
+      expect(el.style.getPropertyPriority(side)).toBe("important");
+    }
 
     await scope.close();
-    expect(el.style.getPropertyValue("position")).toBe("sticky");
+    expect(el.style.cssText).toBe(original);
+  });
+
+  it("[I4] restores overlapping sticky offsets in cascade order", async () => {
+    const { freezer, ledger, scope } = setup();
+    const el = makeElement();
+    el.style.setProperty("position", "sticky");
+    el.style.setProperty("top", "1px", "important");
+    el.style.setProperty("inset-block-start", "2px", "important");
+    const set = vi.spyOn(ledger, "set");
+
+    freezer.pin();
+
+    expect(set.mock.calls.map(([, property]) => property)).toStrictEqual([
+      "inset-block-start",
+      "top",
+    ]);
+    await scope.close();
+    expect(el.style.top).toBe("1px");
+    expect(el.style.getPropertyValue("inset-block-start")).toBe("2px");
+  });
+
+  it("[I4] restores a variable-backed inset as one declaration", async () => {
+    const { freezer, scope } = setup();
+    const el = makeElement();
+    el.style.setProperty("position", "sticky");
+    el.style.setProperty("--offsets", "12px 0px");
+    el.style.setProperty("inset", "var(--offsets)", "important");
+
+    freezer.pin();
+    expect(el.style.getPropertyValue("inset")).toBe("auto");
+
+    await scope.close();
+    expect(el.style.getPropertyValue("inset")).toBe("var(--offsets)");
+    expect(el.style.getPropertyPriority("inset")).toBe("important");
+  });
+
+  it("[I5] releases only sticky offsets rewritten between sweeps", async () => {
+    const { freezer, ledger, scope } = setup();
+    const set = vi.spyOn(ledger, "set");
+    const el = makeElement();
+    el.style.setProperty("position", "sticky");
+    el.style.setProperty("top", "0px");
+
+    freezer.pin();
+    set.mockClear();
+    window.scrollTo(0, 200);
+    freezer.pin();
+    expect(set).not.toHaveBeenCalled();
+
+    el.style.setProperty("top", "24px");
+    el.style.setProperty("color", "blue");
+    freezer.pin();
+    expect(set).toHaveBeenCalledExactlyOnceWith(el, "top", "auto", "important");
+
+    await scope.close();
+    expect(el.style.top).toBe("0px");
+    expect(el.style.bottom).toBe("");
+    expect(el.style.color).toBe("blue");
   });
 
   it("[I3] pins a fixed element at the top to its document position", async () => {

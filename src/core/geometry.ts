@@ -266,8 +266,8 @@ export const absoluteOffsetFor = (
 
 // Decides what a stuck element should become during a full-page capture.
 //
-//   "release" - a sticky element is already in flow; dropping it to static
-//               leaves it at its natural position, no coordinates needed.
+//   "release" - clear sticky offsets to keep the element in flow and retain
+//               its containing block and stacking context.
 //   "pin"     - a fixed element is out of flow, so it needs an absolute
 //               position at the document coordinates it occupies now.
 //   "hide"    - scrims and floating widgets have no honest document position;

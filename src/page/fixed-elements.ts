@@ -16,6 +16,7 @@ import {
 import type { StyleLedger } from "./style-ledger";
 
 const IMPORTANT = "important";
+const INSET_SIDES = new Set(["top", "right", "bottom", "left"]);
 
 interface FreezerOptions {
   readonly exclude: Element | null;
@@ -27,6 +28,7 @@ interface FreezerOptions {
 interface StuckElement {
   readonly el: HTMLElement;
   readonly position: string;
+  readonly offsets: readonly string[];
 }
 
 export interface Freezer {
@@ -54,12 +56,48 @@ const borderOffsetsOf = (style: CSSStyleDeclaration): BorderOffsets => ({
   top: pixels(style.borderTopWidth),
 });
 
+const stickyOffsets = (
+  inline: CSSStyleDeclaration,
+  computed: CSSStyleDeclaration
+): string[] => {
+  if (computed.inset === "auto") {
+    return [];
+  }
+  // A shorthand backed by var() exposes empty longhands. Record it whole.
+  const inset = inline.getPropertyValue("inset");
+  // Restore overlapping logical and physical insets in cascade order. The
+  // ledger unwinds writes backwards, and browsers can reorder changed sides.
+  const properties = new Set<string>();
+  for (let index = inline.length - 1; index >= 0; index -= 1) {
+    const name = inline.item(index);
+    if (INSET_SIDES.has(name)) {
+      properties.add(inset ? "inset" : name);
+    } else if (name.startsWith("inset-")) {
+      const axis = name.startsWith("inset-block")
+        ? "inset-block"
+        : "inset-inline";
+      properties.add(inline.getPropertyValue(axis) ? axis : name);
+    }
+  }
+  if (inset) {
+    properties.add("inset");
+  } else {
+    for (const side of INSET_SIDES) {
+      properties.add(side);
+    }
+  }
+  return [...properties].filter((name) => {
+    const value = computed.getPropertyValue(name);
+    return value !== "" && value !== "auto";
+  });
+};
+
 export const createFreezer = (options: FreezerOptions): Freezer => {
   const win = options.win ?? window;
   const doc = options.doc ?? win.document;
   const { exclude, ledger } = options;
 
-  const handled = new WeakSet<Element>();
+  const handledFixed = new WeakSet<Element>();
   const absolutePinned = new Set<HTMLElement>();
 
   const isExcluded = (el: Element): boolean =>
@@ -83,10 +121,6 @@ export const createFreezer = (options: FreezerOptions): Freezer => {
 
   const hide = (el: HTMLElement): void => {
     ledger.set(el, "visibility", "hidden", IMPORTANT);
-  };
-
-  const release = (el: HTMLElement): void => {
-    ledger.set(el, "position", "static", IMPORTANT);
   };
 
   const pinElement = (el: HTMLElement): void => {
@@ -139,9 +173,12 @@ export const createFreezer = (options: FreezerOptions): Freezer => {
           continue;
         }
 
-        const { position } = win.getComputedStyle(el);
-        if (position === "fixed" || position === "sticky") {
-          found.push({ el, position });
+        const style = win.getComputedStyle(el);
+        const { position } = style;
+        if (position === "sticky") {
+          found.push({ el, position, offsets: stickyOffsets(el.style, style) });
+        } else if (position === "fixed" && !handledFixed.has(el)) {
+          found.push({ el, position, offsets: [] });
         }
 
         // A tree walk stops at a shadow boundary, so open roots need their own
@@ -162,24 +199,26 @@ export const createFreezer = (options: FreezerOptions): Freezer => {
     hideUnpinned();
 
     const seenScrolled = win.scrollY > 0;
-    for (const { el, position } of collectStuck(root)) {
-      if (handled.has(el)) {
-        continue;
-      }
-      handled.add(el);
-
+    for (const { el, position, offsets } of collectStuck(root)) {
       const treatment = treatmentFor(
         position,
-        el.getBoundingClientRect(),
+        position === "sticky" ? null : el.getBoundingClientRect(),
         win.innerWidth,
         win.innerHeight,
         { seenScrolled }
       );
 
+      if (treatment === "release") {
+        // Static positioning lets absolute descendants escape the sticky box.
+        for (const property of offsets) {
+          ledger.set(el, property, "auto", IMPORTANT);
+        }
+        continue;
+      }
+
+      handledFixed.add(el);
       if (treatment === "hide") {
         hide(el);
-      } else if (treatment === "release") {
-        release(el);
       } else {
         pinElement(el);
         absolutePinned.add(el);
