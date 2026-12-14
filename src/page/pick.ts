@@ -2,9 +2,8 @@
  * Hit-testing heuristics and the multi-select element set, ported from the v1
  * overlay's `resolvePickTarget` and `unionRects` (I8).
  *
- * Media wins first, layout shells are skipped, and tiny inline elements are
- * promoted to a meaningful ancestor (at most two levels). Lasso's own host is
- * never a pick target.
+ * Normal picking prefers media and promotes tiny inline elements. Deep
+ * picking follows the hit stack instead. Neither can select Lasso's host.
  */
 
 import type { Point, ViewportRect } from "../core/coords";
@@ -102,15 +101,112 @@ const promoteTarget = (
 const isHostElement = (el: Element, host: Element | null): boolean =>
   host !== null && (el === host || host.contains(el));
 
-export const resolvePickTarget = (
+// Native hit testing omits visible descendants with pointer-events: none.
+// Bound the extra layout reads even when a chat contains thousands of rows.
+const CHILD_PROBE_LIMIT = 128;
+
+const passiveChildAt = (
+  parent: Element,
   x: number,
   y: number,
   host: Element | null
+): Element | null => {
+  let target: Element | null = null;
+  let child = (parent.shadowRoot ?? parent).lastElementChild;
+  for (let left = CHILD_PROBE_LIMIT; child && left > 0; left -= 1) {
+    const rect = child.getBoundingClientRect();
+    const underPointer =
+      x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
+    if (
+      underPointer &&
+      rect.width >= MIN_PICK_SIZE_PX &&
+      rect.height >= MIN_PICK_SIZE_PX &&
+      !isHostElement(child, host) &&
+      getComputedStyle(child).pointerEvents === "none" &&
+      child.checkVisibility?.({
+        opacityProperty: true,
+        visibilityProperty: true,
+      }) !== false
+    ) {
+      target = child;
+      child = (child.shadowRoot ?? child).lastElementChild;
+    } else {
+      child = child.previousElementSibling;
+    }
+  }
+  return target;
+};
+
+const isEmptyCover = (element: Element): boolean => {
+  if (!element.matches("div, section, span") || element.hasChildNodes()) {
+    return false;
+  }
+  const style = getComputedStyle(element);
+  return (
+    style.backgroundImage === "none" &&
+    style.backgroundColor === "rgba(0, 0, 0, 0)"
+  );
+};
+
+const deepTarget = (
+  stack: readonly Element[],
+  x: number,
+  y: number,
+  host: Element | null
+): Element | null => {
+  const pending = stack.toReversed();
+  const seen = new Set<Element>();
+  let fallback: Element | null = null;
+  while (pending.length > 0) {
+    const element = pending.pop();
+    if (!element || seen.has(element) || !isPageElement(element)) {
+      continue;
+    }
+    seen.add(element);
+    const root = element.shadowRoot;
+    if (root) {
+      const inside =
+        root
+          .elementsFromPoint?.(x, y)
+          .filter((hit) => hit.getRootNode() === root) ?? [];
+      if (inside.length > 0) {
+        fallback ??= element;
+        pending.push(...inside.toReversed());
+        continue;
+      }
+    }
+    if (isEmptyCover(element)) {
+      fallback ??= element;
+      continue;
+    }
+    const child = passiveChildAt(element, x, y, host);
+    if (child !== null) {
+      return child;
+    }
+    if (isPickCandidate(element, window.innerWidth, window.innerHeight)) {
+      return element;
+    }
+  }
+  return fallback;
+};
+
+export const resolvePickTarget = (
+  x: number,
+  y: number,
+  host: Element | null,
+  deep = false
 ): Element | null => {
   const stack = document.elementsFromPoint?.(x, y) ?? [];
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
   const pageStack = stack.filter((el) => !isHostElement(el, host));
+
+  if (deep) {
+    const target = deepTarget(pageStack, x, y, host);
+    if (target !== null) {
+      return target;
+    }
+  }
 
   const media = pageStack.find((el) => el.matches(MEDIA_SELECTOR));
   if (media !== undefined) {

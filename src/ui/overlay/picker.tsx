@@ -27,6 +27,7 @@ export interface PickerProps {
 
 const HOVER_HINTS = [
   { label: copy.clickToPick },
+  { label: copy.deepPick },
   { label: copy.shiftClickToAdd },
   { label: copy.cancel, keys: [copy.esc] },
 ] as const satisfies readonly HintBarItem[];

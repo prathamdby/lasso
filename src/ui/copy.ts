@@ -37,6 +37,7 @@ export const copy = {
   setShortcut: "Set shortcut",
 
   clickToPick: "Click to pick",
+  deepPick: "Hold Ctrl to pick deeper",
   shiftClickToAdd: "Shift + Click to add",
   dragToSelect: "Drag to select",
   cancel: "Cancel",

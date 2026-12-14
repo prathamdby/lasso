@@ -6,7 +6,7 @@ import { viewportRect } from "../../src/core/coords";
 import type { KeyIntent, OverlayPhase } from "../../src/core/modifiers";
 import { Scope } from "../../src/core/scope";
 import type { PageInputHandlers } from "../../src/page/input";
-import { bindPageInput, bindShiftPreview } from "../../src/page/input";
+import { bindPageInput, bindPickPreview } from "../../src/page/input";
 import { createOverlayModel } from "../../src/ui/state/overlay-model";
 
 interface Harness {
@@ -391,7 +391,7 @@ const isPreviewChrome = (target: EventTarget | null): boolean =>
 
 const ignoreInput = (): void => undefined;
 
-const mountShiftPreview = (): {
+const mountPickPreview = (): {
   readonly arm: () => void;
   readonly committed: { x: number; y: number; width: number; height: number };
   readonly grown: { x: number; y: number; width: number; height: number };
@@ -413,15 +413,24 @@ const mountShiftPreview = (): {
   model.selectElement(element, viewportRect(10, 10, 100, 80), PREVIEW_CONTEXT);
   const scope = new Scope();
   activeScope = scope;
-  bindShiftPreview(scope, host, root, {
+  bindPickPreview(scope, host, root, {
     clear: () => {
-      model.previewMember(null);
+      if (model.phase() === "hover") {
+        model.hover(null);
+      } else {
+        model.previewMember(null);
+      }
     },
     getMode: () => model.mode(),
     getPhase: () => model.phase(),
     isChrome: isPreviewChrome,
-    previewAt: (point) => {
-      model.previewMember(viewportRect(point.x, point.y, 40, 40));
+    previewAt: (point, deep) => {
+      const rect = viewportRect(point.x, point.y, deep ? 20 : 40, 40);
+      if (model.phase() === "locked") {
+        model.previewMember(rect);
+      } else {
+        model.hover(rect);
+      }
     },
   });
   bindPageInput(scope, host, {
@@ -459,7 +468,16 @@ const movePointer = (
   );
 };
 
-describe("shift-hover preview", () => {
+const control = (down: boolean, shiftKey = false) =>
+  window.dispatchEvent(
+    new KeyboardEvent(down ? "keydown" : "keyup", {
+      ctrlKey: down,
+      key: "Control",
+      shiftKey,
+    })
+  );
+
+describe("pick preview", () => {
   afterEach(async () => {
     await activeScope?.close();
     activeScope = undefined;
@@ -467,7 +485,7 @@ describe("shift-hover preview", () => {
   });
 
   it("clears the preview on keyup, blur, chrome, and a move without Shift", () => {
-    const { arm, committed, handle, model, page } = mountShiftPreview();
+    const { arm, committed, handle, model, page } = mountPickPreview();
 
     arm();
     window.dispatchEvent(
@@ -488,8 +506,69 @@ describe("shift-hover preview", () => {
     expect(model.frameRect()).toStrictEqual(committed);
   });
 
+  it("resamples a stationary point on Control transitions only while picking", () => {
+    const { model, page } = mountPickPreview();
+    model.reopenPreview();
+    movePointer(page, false);
+    control(true);
+    expect(model.hoverRect()).toBeNull();
+    model.openInMode("pick", PREVIEW_CONTEXT);
+    control(false);
+    expect(model.hoverRect()).toBeNull();
+    movePointer(page, false);
+    expect(model.hoverRect()?.width).toBe(40);
+    control(true);
+    expect(model.hoverRect()?.width).toBe(20);
+    control(false);
+    expect(model.hoverRect()?.width).toBe(40);
+  });
+
+  it("forgets the pointer on blur and stops sampling on close", async () => {
+    const { model, page, scope } = mountPickPreview();
+    model.openInMode("pick", PREVIEW_CONTEXT);
+    movePointer(page, false);
+    control(true);
+    expect(model.hoverRect()?.width).toBe(20);
+    window.dispatchEvent(new Event("blur"));
+    control(true);
+    expect(model.hoverRect()).toBeNull();
+    movePointer(page, false);
+    await scope.close();
+    control(true);
+    expect(model.hoverRect()?.width).toBe(40);
+  });
+
+  it("switches the locked preview when Control changes with Shift held", () => {
+    const { model, page } = mountPickPreview();
+    movePointer(page, true);
+    expect(model.frameRect()?.width).toBe(330);
+    control(true, true);
+    expect(model.frameRect()?.width).toBe(310);
+    control(false, true);
+    expect(model.frameRect()?.width).toBe(330);
+  });
+
+  it("previews only while Shift is held when Control comes first", () => {
+    const { committed, model, page } = mountPickPreview();
+    movePointer(page, false);
+    control(true);
+    expect(model.frameRect()).toStrictEqual(committed);
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Shift",
+        ctrlKey: true,
+        shiftKey: true,
+      })
+    );
+    expect(model.frameRect()?.width).toBe(310);
+    window.dispatchEvent(
+      new KeyboardEvent("keyup", { key: "Shift", ctrlKey: true })
+    );
+    expect(model.frameRect()).toStrictEqual(committed);
+  });
+
   it("previews from a page move or Shift keydown and skips chrome and repeats", () => {
-    const { arm, committed, handle, model, page } = mountShiftPreview();
+    const { arm, committed, handle, model, page } = mountPickPreview();
     const sampled = { x: 10, y: 10, width: 330, height: 80 };
 
     movePointer(page, true);
@@ -528,7 +607,7 @@ describe("shift-hover preview", () => {
   });
 
   it("stops clearing the preview after the scope closes", async () => {
-    const { arm, grown, model, scope } = mountShiftPreview();
+    const { arm, grown, model, scope } = mountPickPreview();
     await scope.close();
     activeScope = undefined;
 

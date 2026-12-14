@@ -28,7 +28,7 @@ import { Scope } from "../src/core/scope";
 import { servePageOps } from "../src/page/agent";
 import type { PageAgent, SaveViaAnchorRequest } from "../src/page/agent";
 import { createChromeVisibility } from "../src/page/chrome-visibility";
-import { bindPageInput, bindShiftPreview } from "../src/page/input";
+import { bindPageInput, bindPickPreview } from "../src/page/input";
 import type { PageInputHandlers } from "../src/page/input";
 import { layoutViewportSize } from "../src/page/metrics";
 import {
@@ -252,9 +252,10 @@ const isOverlayChrome = (target: EventTarget | null): boolean =>
 const pickAt = (
   x: number,
   y: number,
-  host: Element
+  host: Element,
+  deep: boolean
 ): { readonly rect: ViewportRect; readonly target: Element } | null => {
-  const target = resolvePickTarget(x, y, host);
+  const target = resolvePickTarget(x, y, host, deep);
   if (target === null) {
     return null;
   }
@@ -863,6 +864,14 @@ const boot = (): OverlayHello => {
     }
   };
 
+  const pickFromPointer = (event: PointerEvent) =>
+    pickAt(
+      event.clientX,
+      event.clientY,
+      mounted.host,
+      model.mode() === "element" && event.ctrlKey
+    );
+
   const handlers: PageInputHandlers = {
     getPhase: () => inputPhaseFor(model),
     onKeyIntent: (intent: KeyIntent, event: KeyboardEvent) => {
@@ -915,13 +924,12 @@ const boot = (): OverlayHello => {
       if (event.button !== 0) {
         return;
       }
-      const { host } = mounted;
       const phase = model.phase();
       if (phase === "locked") {
         if (!event.shiftKey) {
           return;
         }
-        const pick = pickAt(event.clientX, event.clientY, host);
+        const pick = pickFromPointer(event);
         if (pick !== null) {
           model.addMember(pick.target, pick.rect);
         }
@@ -938,43 +946,23 @@ const boot = (): OverlayHello => {
         dragCandidate = null;
         return;
       }
-      dragCandidate = pickAt(event.clientX, event.clientY, host);
+      dragCandidate = pickFromPointer(event);
       if (dragCandidate !== null) {
         model.hover(dragCandidate.rect, dragCandidate.target);
       }
     },
     onPointerMove: (event: PointerEvent) => {
-      if (dragPointerId === event.pointerId) {
-        const end = { x: event.clientX, y: event.clientY };
-        if (!dragDrawing) {
-          if (!passesDragThreshold(dragStart, end)) {
-            return;
-          }
-          if (!model.beginDraw(dragRect(dragStart, end), context())) {
-            return;
-          }
-          dragDrawing = true;
-          return;
+      if (dragPointerId !== event.pointerId) {
+        return;
+      }
+      const end = { x: event.clientX, y: event.clientY };
+      if (!dragDrawing) {
+        if (passesDragThreshold(dragStart, end)) {
+          dragDrawing = model.beginDraw(dragRect(dragStart, end), context());
         }
-        model.updateDraw(dragRect(dragStart, end));
         return;
       }
-
-      const phase = model.phase();
-      if (phase !== "preview" && phase !== "hover") {
-        return;
-      }
-      // Hover-pick is armed only after Pick element. Quick preview stays a
-      // menu while the pointer travels toward its buttons.
-      if (model.mode() !== "element") {
-        return;
-      }
-      const pick = pickAt(event.clientX, event.clientY, mounted.host);
-      if (pick === null) {
-        model.hover(null);
-        return;
-      }
-      model.hover(pick.rect, pick.target);
+      model.updateDraw(dragRect(dragStart, end));
     },
     onPointerUp: (event: PointerEvent) => {
       finishPointer(event, false);
@@ -984,20 +972,31 @@ const boot = (): OverlayHello => {
     },
   };
 
-  bindShiftPreview(
+  bindPickPreview(
     overlayScope,
     mounted.host,
     mounted.rootEl,
     {
       clear: () => {
-        model.previewMember(null);
+        if (model.phase() === "hover" && dragPointerId === null) {
+          model.hover(null);
+        } else {
+          model.previewMember(null);
+        }
       },
       getMode: () => model.mode(),
       getPhase: () => model.phase(),
       isChrome: isOverlayChrome,
-      previewAt: (point) => {
-        const pick = pickAt(point.x, point.y, mounted.host);
-        model.previewMember(pick === null ? null : pick.rect);
+      previewAt: (point, deep) => {
+        if (dragPointerId !== null) {
+          return;
+        }
+        const pick = pickAt(point.x, point.y, mounted.host, deep);
+        if (model.phase() === "locked") {
+          model.previewMember(pick?.rect ?? null);
+        } else {
+          model.hover(pick?.rect ?? null, pick?.target ?? null);
+        }
       },
     },
     window
@@ -1018,7 +1017,7 @@ const boot = (): OverlayHello => {
     ) {
       return;
     }
-    const pick = pickAt(event.clientX, event.clientY, mounted.host);
+    const pick = pickFromPointer(event);
     if (pick === null) {
       return;
     }
