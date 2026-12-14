@@ -17,6 +17,8 @@
       }
 
       body {
+        display: flex;
+        flex-direction: column;
         background: #f4f1e8;
         color: #1c2430;
       }
@@ -30,8 +32,15 @@
         justify-content: space-between;
         height: 48px;
         padding: 0 20px;
-        background: #1c2430;
         color: #f4f1e8;
+      }
+
+      .sticky-header::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: #1c2430;
       }
 
       .sticky-header strong {
