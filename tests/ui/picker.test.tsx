@@ -39,6 +39,24 @@ const handle = (root: ParentNode, name: string): HTMLElement => {
 };
 
 describe("picker selections", () => {
+  it("shows the Control hint while hovering and preserves the picked box before outset", () => {
+    const model = createOverlayModel();
+    model.openInMode("pick", CONTEXT);
+    const container = mount();
+    onTestFinished(render(() => <Picker model={model} />, container));
+    const target = document.createElement("span");
+    const rect = viewportRect(30, 40, 18, 10);
+    model.hover(rect, target);
+    expect(container.textContent).toContain("Hold Ctrl to pick deeper");
+    model.selectElement(target, rect, CONTEXT);
+    expect(container.textContent).not.toContain("Hold Ctrl to pick deeper");
+    expect(model.job()).toMatchObject({ rect });
+    model.applyInset(8);
+    expect(model.job()).toMatchObject({
+      rect: { x: 22, y: 32, width: 34, height: 26 },
+    });
+  });
+
   it("crops visible capture after dragging the bottom right handle", () => {
     const model = createOverlayModel();
     model.openInMode("visible", CONTEXT);

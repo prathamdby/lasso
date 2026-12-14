@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Deep picking</title>
+  <style>
+    body {
+      background: #111820;
+      color: white;
+      font: 16px/24px system-ui;
+      margin: 48px;
+    }
+    main {
+      position: relative;
+      width: 560px;
+      height: 420px;
+      background: #1c2733;
+    }
+    article {
+      position: absolute;
+      left: 32px;
+      top: 32px;
+      width: 240px;
+      height: 80px;
+      padding: 16px;
+      border-radius: 16px;
+      background: #39516a;
+    }
+    .cover {
+      position: absolute;
+      inset: 0;
+    }
+    .reply {
+      top: 180px;
+      left: 260px;
+      background: #1263b4;
+      pointer-events: none;
+    }
+    .icon {
+      position: absolute;
+      top: 40px;
+      left: 40px;
+      width: 16px;
+      height: 16px;
+      background: red;
+    }
+    .text {
+      font-size: 12px;
+    }
+  </style>
+  <h1>Deep picking</h1>
+  <p>
+    Pick element: hold Ctrl over the first bubble’s padding, then
+    Ctrl+Shift+click the reply.
+  </p>
+  <main>
+    <div class="icon" role="img" aria-label="Behind the first bubble"></div>
+    <article>First bubble<br /><span class="text">Nested text</span></article>
+    <article class="reply">Reply with pointer events off</article>
+    <div class="cover"></div>
+  </main>
+</html>

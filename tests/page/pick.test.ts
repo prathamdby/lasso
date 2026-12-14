@@ -106,6 +106,68 @@ describe("page/pick", () => {
     ]).toStrictEqual([12, 4, false, false, true, false, false, true]);
   });
 
+  it("picks through a transparent cover without preferring unrelated media behind the message", () => {
+    const cover = makeElement({ height: 420, width: 560, x: 0, y: 0 });
+    cover.style.backgroundColor = "rgba(0, 0, 0, 0)";
+    cover.style.backgroundImage = "none";
+    const bubble = makeElement(
+      { height: 112, width: 272, x: 32, y: 32 },
+      "article"
+    );
+    const icon = makeElement({ height: 16, width: 16, x: 40, y: 40 }, "img");
+    installStack([cover, bubble]);
+    expect(resolvePickTarget(100, 100, null)).toBe(cover);
+    expect(resolvePickTarget(100, 100, null, true)).toBe(bubble);
+    installStack([cover, bubble, icon]);
+    expect(resolvePickTarget(42, 42, null)).toBe(icon);
+    expect(resolvePickTarget(42, 42, null, true)).toBe(bubble);
+  });
+
+  it("keeps a tiny inline hit instead of promoting it in deep mode", () => {
+    const message = makeElement({ height: 64, width: 128, x: 0, y: 0 });
+    const text = makeElement({ height: 10, width: 14, x: 0, y: 0 }, "span");
+    text.textContent = "Hi";
+    message.append(text);
+    installStack([text, message]);
+    expect(resolvePickTarget(5, 5, null)).toBe(message);
+    expect(resolvePickTarget(5, 5, null, true)).toBe(text);
+  });
+
+  it("finds visible pointer-inert children only at the pointer", () => {
+    const panel = makeElement({ height: 420, width: 560, x: 0, y: 0 });
+    const reply = makeElement({ height: 112, width: 272, x: 100, y: 100 });
+    reply.style.pointerEvents = "none";
+    panel.append(reply);
+    installStack([panel]);
+    expect(resolvePickTarget(100, 100, null)).toBe(panel);
+    expect(resolvePickTarget(100, 100, null, true)).toBe(reply);
+    expect(resolvePickTarget(372, 100, null, true)).toBe(panel);
+    expect(resolvePickTarget(100, 100, reply, true)).toBe(panel);
+  });
+
+  it("descends nested open roots but never enters Lasso or returns document roots", () => {
+    const rect = { height: 100, width: 120, x: 0, y: 0 };
+    const host = makeElement(rect);
+    const outer = makeElement(rect);
+    const inner = makeElement(rect);
+    const message = makeElement(rect, "article");
+    for (const [parent, child] of [
+      [outer, inner],
+      [inner, message],
+    ] as const) {
+      const root = parent.attachShadow({ mode: "open" });
+      root.append(child);
+      Object.defineProperty(root, "elementsFromPoint", {
+        value: () => [host, child, parent, document.body],
+      });
+    }
+    installStack([host, outer]);
+    expect(resolvePickTarget(10, 10, host)).toBe(outer);
+    expect(resolvePickTarget(10, 10, host, true)).toBe(message);
+    installStack([host, document.body, document.documentElement]);
+    expect(resolvePickTarget(10, 10, host, true)).toBeNull();
+  });
+
   it("[I8] never returns the host or anything inside it", () => {
     const host = makeElement({ height: 400, width: 400, x: 0, y: 0 });
     const inner = makeElement({ height: 100, width: 100, x: 0, y: 0 }, "span");

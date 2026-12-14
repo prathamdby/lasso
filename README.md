@@ -24,7 +24,7 @@ Lasso v2 is a ground-up rewrite with a deliberately small footprint:
 | **Preview** | Toolbar button or shortcut | Dimmed overlay: pick an element, Shift+click to add more, or drag a region. |
 | **Visible** | Popup → Visible | Locks the current viewport; resize, then copy or save. |
 | **Full page** | Popup → Full page | Streams the whole page into one PNG, or parts for JPEG/WebP. |
-| **Pick** | Popup → Pick | Hover and click to lock an element; Shift+click adds to the union. |
+| **Pick** | Popup → Pick | Hold `Ctrl` to target a nested element. Click to lock it, or `Shift`+click to add it to the selection. |
 | **Freestyle** | Popup → Freestyle | Drag a custom box on the page. |
 
 While a selection is locked, `Ctrl+C` copies it and `Ctrl+S` saves it (`Cmd` on macOS). `Esc` cancels. Centered resize uses `Ctrl` on Windows/Linux and `Option` on macOS; `Shift` preserves the aspect ratio, and both combine.
