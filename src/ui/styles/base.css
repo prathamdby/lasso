@@ -505,7 +505,6 @@
 
 .v2-badge svg {
   grid-area: 1 / 1;
-  display: block;
 }
 
 .v2-badge__ok {

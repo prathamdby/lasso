@@ -1,5 +1,8 @@
 // @vitest-environment happy-dom
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
 import { render } from "solid-js/web";
@@ -468,6 +471,30 @@ describe("leaf primitives", () => {
     expect(elementAt(badges, 0).dataset.tone).toBe("done");
     expect(elementAt(badges, 0).getAttribute("aria-hidden")).toBe("true");
     expect(elementAt(badges, 1).className).toContain("v2-badge--error");
+  });
+
+  it("shows one glyph per badge tone under base.css", () => {
+    const style = document.createElement("style");
+    style.textContent = readFileSync(
+      path.join(import.meta.dirname, "../../src/ui/styles/base.css"),
+      "utf-8"
+    );
+    document.head.append(style);
+    onTestFinished(() => {
+      style.remove();
+    });
+    const container = mount(() => (
+      <>
+        <Badge tone="done" />
+        <Badge tone="error" />
+      </>
+    ));
+    const visibleGlyphs = queryAll(container, ".v2-badge").map((badge) =>
+      queryAll(badge, "svg")
+        .filter((glyph) => getComputedStyle(glyph).display !== "none")
+        .map((glyph) => glyph.getAttribute("class"))
+    );
+    expect(visibleGlyphs).toStrictEqual([["v2-badge__ok"], ["v2-badge__x"]]);
   });
 
   it("renders the ghost button tone", () => {
