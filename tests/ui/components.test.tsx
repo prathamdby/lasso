@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { readFileSync } from "node:fs";
+import path from "node:path";
 
 import { createSignal } from "solid-js";
 import type { JSX } from "solid-js";
@@ -474,7 +475,10 @@ describe("leaf primitives", () => {
 
   it("shows one glyph per badge tone under base.css", () => {
     const style = document.createElement("style");
-    style.textContent = readFileSync("src/ui/styles/base.css", "utf-8");
+    style.textContent = readFileSync(
+      path.join(import.meta.dirname, "../../src/ui/styles/base.css"),
+      "utf-8"
+    );
     document.head.append(style);
     onTestFinished(() => {
       style.remove();
